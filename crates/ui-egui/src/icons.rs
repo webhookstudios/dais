@@ -289,6 +289,8 @@ icons! {
     Print => "print",
     Settings => "settings",
     Help => "help",
+    /// Speech bubble with three dots (the Assistant pane).
+    Assistant => "assistant",
     Info => "info",
     Warning => "warning",
     Lock => "lock",

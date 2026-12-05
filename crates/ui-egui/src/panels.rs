@@ -51,6 +51,7 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
                 "thesaurus" => "Thesaurus",
                 "revisions" => "Revisions",
                 "templates" => "Templates",
+                "assistant" => "Assistant",
                 _ => "Pane",
             };
             ui.horizontal(|ui| {
@@ -67,6 +68,11 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
                 });
             });
             ui.add_space(6.0);
+            if pane == "assistant" {
+                // Its own scrolling, with the spend footer pinned below.
+                crate::sedge::assistant::pane(app, ui);
+                return;
+            }
             egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| match pane.as_str() {
                 "format" => format_shape(app, ui),
                 "background" => background(app, ui),

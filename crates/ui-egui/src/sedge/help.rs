@@ -149,6 +149,30 @@ const TOPICS: &[Topic] = &[
         ])],
     },
     Topic {
+        group: "Assistant",
+        title: "Work with the AI Assistant",
+        body: &[
+            Text(
+                "The Assistant reads your deck and helps you plan, write, design and review it: an agenda slide, speaker notes for every slide, tighter wording, a new layout or an accessibility check. It works with your own key for Claude, ChatGPT, Gemini or Kimi, or with a model on this computer.",
+            ),
+            Steps(&[
+                "Click the speech bubble at the top of the rail to open the Assistant.",
+                "Open AI service and key, pick a service and a model, then paste your API key and click Save key. For a model on this computer, pick Other and click Use a model on this computer.",
+                "Type what you would like and click Send.",
+                "When the Assistant proposes changes, read each explanation, then click Apply or Reject. Applied changes come back with one Undo (Ctrl+Z).",
+            ]),
+            Text(
+                "Turn on Apply changes without asking to let it change the deck straight away; each set of changes is still one Undo step. The Assistant can't open, save or export files, start a slide show or change Dais's own settings.",
+            ),
+            Text(
+                "The footer shows what this session has cost so far, estimated from list prices, with the tokens sent, received and read from the cache. Rest the pointer on it for this chat's share. A model on this computer always shows $0.00.",
+            ),
+            Tip(
+                "Your key is kept only in Dais's settings folder, readable by your user account alone. Remove it from AI service and key at any time. Your questions and the deck's text go to the service you pick.",
+            ),
+        ],
+    },
+    Topic {
         group: "Look and feel",
         title: "Theme, light and dark",
         body: &[

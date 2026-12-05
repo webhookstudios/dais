@@ -173,6 +173,17 @@ pub struct HistoryEntry {
     pub vertex_kind: Option<(ShapeId, usize, usize, String)>,
 }
 
+/// A presentation's state when [`Session::undo_mark`] was called.
+#[derive(Clone, Debug)]
+pub struct UndoMark {
+    uid: u64,
+    /// The newest undo step's document then.
+    last: Option<Arc<Presentation>>,
+    doc: Arc<Presentation>,
+    selection: Selection,
+    vertex_kind: Option<(ShapeId, usize, usize, String)>,
+}
+
 #[derive(Clone, Debug, Default)]
 pub struct History {
     pub undo: Vec<HistoryEntry>,
@@ -736,6 +747,34 @@ impl Session {
 
     pub fn commands(&self) -> Vec<CommandInfo> {
         command_specs().iter().map(|c| c.info(self)).collect()
+    }
+
+    /// The active presentation as it is now, to make every edit after it one undo step with
+    /// [`Session::merge_undo_since`]. `None` without an open presentation.
+    pub fn undo_mark(&self) -> Option<UndoMark> {
+        let st = self.active()?;
+        Some(UndoMark {
+            uid: st.uid,
+            last: st.history.undo.last().map(|e| e.doc.clone()),
+            doc: st.doc.clone(),
+            selection: st.selection.clone(),
+            vertex_kind: self.tool.vertex_kind.clone(),
+        })
+    }
+
+    /// Fold every undo step taken since `mark` into one, named `label`: one Undo then puts the
+    /// presentation back as it was at the mark. Nothing happens when the active presentation is
+    /// another one or didn't change.
+    pub fn merge_undo_since(&mut self, mark: UndoMark, label: &str) {
+        let Some(st) = self.active_mut() else { return };
+        if st.uid != mark.uid || Arc::ptr_eq(&st.doc, &mark.doc) {
+            return;
+        }
+        // Keep the steps up to the newest one there was at the mark; the rest came after it. When
+        // that one is gone (there was none, or the undo limit dropped it), every step came after.
+        let keep = mark.last.as_ref().and_then(|last| st.history.undo.iter().rposition(|e| Arc::ptr_eq(&e.doc, last))).map_or(0, |i| i + 1);
+        st.history.undo.truncate(keep);
+        push_undo(st, HistoryEntry { label: label.to_string(), doc: mark.doc, selection: mark.selection, vertex_kind: mark.vertex_kind });
     }
 
     /// Mutate the active presentation (copy-on-write) and bump the revision.

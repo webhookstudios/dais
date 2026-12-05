@@ -3,6 +3,8 @@
 //! toolbar groups and act only through registered commands ([`SlideApp::run`]).
 
 pub mod appearance;
+pub mod assistant;
+mod assistant_tools;
 pub mod header;
 pub mod help;
 pub mod rail;
@@ -19,6 +21,8 @@ pub struct State {
     pub help: help::Help,
     /// The Setup / Change defaults window is open.
     pub setup_open: bool,
+    /// The per-user settings folder, where the Assistant keeps API keys (none in tests).
+    pub settings_dir: Option<std::path::PathBuf>,
 }
 
 impl Default for State {
@@ -28,6 +32,7 @@ impl Default for State {
             templates: templates::Templates::default(),
             help: help::Help::default(),
             setup_open: false,
+            settings_dir: if cfg!(test) { None } else { assistant::settings_dir() },
         }
     }
 }

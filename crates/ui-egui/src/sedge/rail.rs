@@ -1,4 +1,4 @@
-//! The icon rail down the left edge: one button per toolbar (what the classic ribbon showed as
+//! The icon rail down the left edge: the Assistant at the top, then one button per toolbar (what the classic ribbon showed as
 //! tabs), the selection's own toolbars below a divider, and Templates, Help and the fold arrow at
 //! the foot. The open toolbar is marked with an accent pill; every button names itself on hover.
 
@@ -66,6 +66,11 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
         let ctx_tabs = crate::ribbon::contextual(app);
         let mut pick = None;
         ui.add_space(4.0);
+        if button(ui, Icon::Assistant, "Assistant", app.ui.pane.as_deref() == Some("assistant"), false) {
+            let _ = app.run("view.pane", json!({"pane": "assistant", "toggle": true}));
+        }
+        let (r, _) = ui.allocate_exact_size(vec2(WIDTH, 9.0), Sense::hover());
+        ui.painter().hline(r.x_range().shrink(12.0), r.center().y, egui::Stroke::new(1.0, t.separator));
         for tab in crate::ribbon::TABS {
             let active = app.ui.tab == tab && !app.ui.ribbon_collapsed;
             if button(ui, tab_icon(tab), tab, active, false) {

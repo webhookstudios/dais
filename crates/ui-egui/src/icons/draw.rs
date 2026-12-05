@@ -1172,6 +1172,12 @@ fn draw_chrome_and_status(p: &Pen<'_>, icon: Icon) -> bool {
             p.dot((18.0, 18.5), 3.0, B);
         }
         I::CommentsBubble => p.bubble(2.5, 3.5, 21.5, 17.0, N, K),
+        I::Assistant => {
+            p.bubble(2.5, 3.5, 21.5, 17.0, N, K);
+            for x in [7.5, 12.0, 16.5] {
+                p.dot((x, 10.25), 1.5, K);
+            }
+        }
         I::File => {
             p.page(4.5, 2.0, 19.5, 22.0, N, K);
             p.seg((8.0, 12.5), (16.0, 12.5), B);

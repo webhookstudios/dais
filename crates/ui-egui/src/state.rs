@@ -98,6 +98,14 @@ pub struct UiState {
     pub comment_focus: Option<(usize, usize)>,
     /// Quick Access Toolbar buttons, left to right.
     pub qat: Vec<qat::QatItem>,
+    /// The Assistant's service: empty for Claude, else `openai`, `gemini`, `kimi` or `other`.
+    pub assistant_provider: String,
+    /// The Assistant's model id (empty: the service's default).
+    pub assistant_model: String,
+    /// The address of an `other` service, such as `http://localhost:11434/v1`.
+    pub assistant_address: String,
+    /// Apply the Assistant's proposed changes without asking.
+    pub assistant_auto: bool,
 }
 
 impl Default for UiState {
@@ -133,6 +141,10 @@ impl Default for UiState {
             grayscale: false,
             comment_focus: None,
             qat: qat::defaults(),
+            assistant_provider: String::new(),
+            assistant_model: String::new(),
+            assistant_address: String::new(),
+            assistant_auto: false,
         }
     }
 }

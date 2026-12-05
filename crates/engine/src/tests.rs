@@ -7611,3 +7611,27 @@ fn shape_adjust_and_quick_style_reject_invalid_index() {
     assert_eq!(s.doc().unwrap().shape(id).unwrap().style, before.style);
     s.execute("shape.adjust", &json!({"value": 0.4})).unwrap();
 }
+
+#[test]
+fn edits_since_an_undo_mark_undo_as_one_step_and_keep_earlier_steps() {
+    let mut s = session();
+    s.execute("slide.new", &json!({})).unwrap();
+    let slides = |s: &Session| s.doc().unwrap().doc.slides.len();
+    let before = slides(&s);
+    let mark = s.undo_mark().unwrap();
+    s.execute("slide.new", &json!({})).unwrap();
+    s.execute("slide.new", &json!({})).unwrap();
+    s.execute("shape.insert", &json!({"preset": "rect", "rect": [80.0, 80.0, 200.0, 40.0]})).unwrap();
+    s.merge_undo_since(mark, "Assistant changes");
+    assert!(slides(&s) > before);
+    let undone = s.execute("edit.undo", &json!({})).unwrap();
+    assert_eq!(undone["label"], "Assistant changes");
+    assert_eq!(slides(&s), before, "one Undo takes back every edit since the mark");
+    s.execute("edit.undo", &json!({})).unwrap();
+    assert!(slides(&s) < before, "the step before the mark is still there");
+    // Nothing changed: no step is added.
+    let steps = s.doc().unwrap().history.undo.len();
+    let mark = s.undo_mark().unwrap();
+    s.merge_undo_since(mark, "Nothing");
+    assert_eq!(s.doc().unwrap().history.undo.len(), steps);
+}

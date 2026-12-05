@@ -6,13 +6,15 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 #![forbid(unsafe_code)]
 
-/// DeckCraft as craft-update knows it, with its 128 px icon and accent colour: the update
-/// prompt shows both, and an AppImage's menu entry gets the icon.
+/// Dais as craft-update knows it. Releases come only from webhookstudios/dais, never from the
+/// upstream ArtCraft project.
 #[cfg(not(target_arch = "wasm32"))]
 pub const UPDATE_APP: craft_update::app::App = craft_update::app::App {
-    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.deckcraft.png")),
-    accent: Some([0xf0, 0x7a, 0x1e]),
-    ..craft_update::suite::DECKCRAFT
+    icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/io.github.webhookstudios.Dais.png")),
+    accent: Some([0x24, 0x72, 0x68]),
+    developer: "Webhook Studios",
+    bundle_id_override: Some("io.github.webhookstudios.Dais"),
+    ..craft_update::app::App::new("dais", "Dais", "Presentations, slide shows and decks", "webhookstudios/dais")
 };
 
 pub mod backstage;

@@ -154,11 +154,15 @@ fn theme(s: &mut Session, p: &Value) -> Result<Value> {
         builtin_themes().into_iter().find(|t| t.name.eq_ignore_ascii_case(name)).ok_or_else(|| bad("design.theme", format!("no theme `{name}`")))?;
     s.edit(|doc, sel| {
         let mi = master_index(doc, sel);
+        let size = doc.slide_size;
+        // Ids for the design's art, taken before the master is borrowed.
+        let mut ids = (0..64).map_while(|_| doc.alloc_id()).collect::<Vec<_>>().into_iter();
         let m = doc.masters.get_mut(mi).ok_or_else(|| bad("design.theme", "no master"))?;
         let m = Arc::make_mut(m);
         m.theme = t.clone();
         m.name = t.name.clone();
         m.color_map = vec![];
+        deckcraft_model::designs::decorate(m, size, &mut || ids.next());
         Ok(())
     })?;
     Ok(json!({"theme": name}))

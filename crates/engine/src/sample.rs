@@ -15,7 +15,7 @@ fn last_id(v: &Value) -> u64 {
 
 /// Open the sample presentation in a new document.
 pub fn open_sample(s: &mut Session) -> Result<()> {
-    run(s, "file.new", json!({"theme": "DeckCraft"}))?;
+    run(s, "file.new", json!({"theme": "Sedge"}))?;
     let st = s.doc()?;
     let title = st.current_slide().and_then(|x| x.shapes.first()).map(|x| x.id.0).unwrap_or(0);
     let sub = st.current_slide().and_then(|x| x.shapes.get(1)).map(|x| x.id.0).unwrap_or(0);

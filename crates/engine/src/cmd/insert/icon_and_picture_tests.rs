@@ -64,11 +64,11 @@ fn two_up_shares_one_slide() {
 #[test]
 fn captions_and_titles_use_the_file_stem() {
     let mut s = Session::with_new();
-    s.execute("insert.photoAlbum", &json!({"pictures": [pic("harbor.png")], "layout": "1", "captions": true})).expect("captions");
-    assert_eq!(box_text(&s, 1), ["harbor"]);
+    s.execute("insert.photoAlbum", &json!({"pictures": [pic("boardroom.png")], "layout": "1", "captions": true})).expect("captions");
+    assert_eq!(box_text(&s, 1), ["boardroom"]);
     s.execute("edit.undo", &json!({})).unwrap();
-    s.execute("insert.photoAlbum", &json!({"pictures": [pic("harbor.png")], "layout": "1title"})).expect("title");
-    assert_eq!(box_text(&s, 1), ["harbor"]);
+    s.execute("insert.photoAlbum", &json!({"pictures": [pic("boardroom.png")], "layout": "1title"})).expect("title");
+    assert_eq!(box_text(&s, 1), ["boardroom"]);
     assert_eq!(pictures(&s, 1).len(), 1);
     let pic_y = pictures(&s, 1)[0].xfrm.unwrap().y;
     assert!(pic_y > 40.0, "the picture sits below the title");
@@ -210,7 +210,7 @@ fn picture_options_and_theme_are_one_step() {
     let mut s = Session::with_new();
     s.execute(
         "insert.photoAlbum",
-        &json!({"pictures": [{"name": "hill.png", "data": base64_encode(&png()), "rot": 90, "brightness": 0.2, "contrast": -0.1}], "grayscale": true, "theme": "Harbor"}),
+        &json!({"pictures": [{"name": "hill.png", "data": base64_encode(&png()), "rot": 90, "brightness": 0.2, "contrast": -0.1}], "grayscale": true, "theme": "Boardroom"}),
     )
     .unwrap();
     let adj = adjust(&s, 1);
@@ -218,13 +218,13 @@ fn picture_options_and_theme_are_one_step() {
     assert!((adj.brightness - 0.2).abs() < 1e-6);
     assert!((adj.contrast + 0.1).abs() < 1e-6);
     assert!((pictures(&s, 1)[0].xfrm.unwrap().rot - 90.0).abs() < 0.01);
-    assert_eq!(theme_name(&s), "Harbor");
+    assert_eq!(theme_name(&s), "Boardroom");
     let mark = s.active().unwrap().doc.slides[1].raw_ext.clone().unwrap_or_default();
     assert!(mark.contains("gray=1"), "{mark}");
     assert!(mark.contains("theme=Harbor"), "{mark}");
     assert_eq!(s.active().unwrap().doc.slides[1].name, "Photo Album");
     s.execute("edit.undo", &json!({})).unwrap();
-    assert_eq!(theme_name(&s), "DeckCraft");
+    assert_eq!(theme_name(&s), "Sedge");
     assert_eq!(n_slides(&s), 1);
 }
 
@@ -243,7 +243,7 @@ fn unknown_theme_and_a_plain_slide_change_nothing() {
     assert!(s.execute("insert.photoAlbumEdit", &json!({"pictures": [pic("b.png")], "layout": "2"})).is_err());
     assert_eq!(n_slides(&s), before + 1);
     assert_eq!(pictures(&s, 1).len(), 1);
-    assert_eq!(theme_name(&s), "DeckCraft");
+    assert_eq!(theme_name(&s), "Sedge");
 }
 
 #[test]

@@ -55,7 +55,7 @@ fn new_tiles(app: &mut SlideApp, ui: &mut Ui, query: &str, limit: usize, blank: 
             shown += 1;
         }
         if sample && shown < limit {
-            let th = deckcraft_model::theme::builtin_themes().into_iter().find(|t| t.name == "DeckCraft");
+            let th = deckcraft_model::theme::builtin_themes().into_iter().find(|t| t.name == "Sedge");
             if tile(ui, "Sample deck: Northern Lights", th.as_ref(), false).clicked()
                 && let Err(e) = deckcraft_engine::sample::open_sample(&mut app.session)
             {
@@ -208,32 +208,62 @@ pub(super) fn task(ui: &mut Ui, icon: Icon, button: &str, title: &str, detail: &
 pub(super) fn home(app: &mut SlideApp, ui: &mut Ui, bs: &mut Backstage, out: &mut Outcome) {
     let t = Tokens::get(ui.ctx());
     ui.horizontal(|ui| {
-        let (r, _) = ui.allocate_exact_size(vec2(36.0, 36.0), Sense::hover());
+        let (r, _) = ui.allocate_exact_size(vec2(48.0, 48.0), Sense::hover());
         crate::dialogs::paint_logo(ui.painter(), r);
-        ui.label(RichText::new("DeckCraft").font(theme::bold(24.0)).color(t.text));
-    });
-    ui.add_space(18.0);
-    ui.horizontal(|ui| {
-        ui.label(RichText::new("New").font(theme::bold(16.0)).color(t.text));
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if arrow_link(ui, "More themes") {
-                out.page = Some(Page::New);
-            }
+        ui.add_space(4.0);
+        ui.vertical(|ui| {
+            ui.label(RichText::new("Dais").font(theme::display(34.0)).color(t.text));
+            ui.label(RichText::new("Make slides that look finished from the first click.").font(theme::font(14.0)).color(t.text_dim));
         });
     });
-    ui.add_space(6.0);
+    ui.add_space(14.0);
+    ui.horizontal_wrapped(|ui| {
+        ui.spacing_mut().item_spacing = vec2(8.0, 8.0);
+        let pill = |ui: &mut Ui, label: &str, primary: bool| {
+            let text = RichText::new(label).font(theme::medium(13.0)).color(if primary { t.accent_text } else { t.text });
+            let b = egui::Button::new(text).corner_radius(CornerRadius::same(16)).min_size(vec2(0.0, 32.0));
+            let b = if primary { b.fill(t.accent) } else { b.fill(t.card).stroke(Stroke::new(1.0, t.border)) };
+            ui.add(b)
+        };
+        if pill(ui, "New presentation", true).clicked() {
+            let _ = app.run("file.new", json!({}));
+        }
+        if pill(ui, "Open…", false).on_hover_text("Open a presentation (Ctrl+O)").clicked() {
+            let _ = app.run("app.openDialog", json!({}));
+        }
+        if pill(ui, "Add a template", false).on_hover_text("Add your own templates to the templates folder").clicked() {
+            app.sedge.templates.add_open = true;
+        }
+        if pill(ui, "Preferences…", false).clicked() {
+            let _ = app.run("app.preferences", json!({}));
+        }
+    });
+    ui.add_space(22.0);
+    let section = |ui: &mut Ui, title: &str, link: Option<&str>| -> bool {
+        let mut clicked = false;
+        ui.horizontal(|ui| {
+            ui.label(RichText::new(title).font(theme::bold(16.0)).color(t.text));
+            if let Some(link) = link {
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    clicked = arrow_link(ui, link);
+                });
+            }
+        });
+        ui.add_space(6.0);
+        clicked
+    };
+    if section(ui, "Designs", Some("All designs")) {
+        out.page = Some(Page::New);
+    }
     new_tiles(app, ui, "", 5, true);
     ui.add_space(22.0);
-    ui.horizontal(|ui| {
-        ui.label(RichText::new("Templates").font(theme::bold(16.0)).color(t.text));
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            if arrow_link(ui, "More templates") {
-                out.page = Some(Page::New);
-            }
-        });
-    });
-    ui.add_space(6.0);
-    template_tiles(app, ui, "", 3);
+    section(ui, "Your templates", None);
+    crate::sedge::templates::gallery(app, ui, "", 160.0);
+    ui.add_space(22.0);
+    if section(ui, "Starter decks", Some("All starter decks")) {
+        out.page = Some(Page::New);
+    }
+    template_tiles(app, ui, "", 4);
     ui.add_space(22.0);
     ui.horizontal(|ui| {
         ui.label(RichText::new("Recent").font(theme::bold(16.0)).color(t.text));
@@ -251,8 +281,6 @@ pub(super) fn home(app: &mut SlideApp, ui: &mut Ui, bs: &mut Backstage, out: &mu
             }
         });
     }
-    ui.add_space(30.0);
-    ui.hyperlink_to("Join the ArtCraft community on Discord", deckcraft_engine::links::DISCORD);
 }
 
 /// New: a blank presentation, then every theme and starter template, with a search box.
@@ -266,19 +294,22 @@ pub(super) fn new_page(app: &mut SlideApp, ui: &mut Ui, bs: &mut Backstage) {
     let (r, _) = ui.allocate_exact_size(vec2(w, 1.0), Sense::hover());
     ui.painter().line_segment([r.left_center(), r.right_center()], Stroke::new(1.0, t.separator));
     ui.add_space(14.0);
-    search(ui, &mut bs.query, "Search for themes and templates", 380.0);
+    search(ui, &mut bs.query, "Search designs and templates", 380.0);
     ui.add_space(14.0);
     let q = bs.query.clone();
     let themes = new_tiles(app, ui, &q, usize::MAX, false);
+    ui.add_space(18.0);
+    heading(ui, "Your templates");
+    crate::sedge::templates::gallery(app, ui, &q, 160.0);
     let templates = if q.trim().is_empty() || !deckcraft_engine::templates::matching(&q).is_empty() {
         ui.add_space(18.0);
-        heading(ui, "Templates");
+        heading(ui, "Starter decks");
         template_tiles(app, ui, &q, usize::MAX)
     } else {
         false
     };
     if !themes && !templates {
-        dim(ui, &format!("No themes or templates match “{}”.", q.trim()));
+        dim(ui, &format!("No designs or templates match “{}”.", q.trim()));
     }
 }
 

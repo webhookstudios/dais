@@ -477,6 +477,11 @@ pub fn build_master(size: Size, theme: Theme, first_id: u32) -> (Master, u32) {
         preserve: false,
         raw_ext: None,
     };
+    let mut master = master;
+    crate::designs::decorate(&mut master, size, &mut || {
+        b.next += 1;
+        Some(b.next)
+    });
     (master, b.next + 1)
 }
 

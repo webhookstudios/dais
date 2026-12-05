@@ -38,7 +38,7 @@ const STARTERS: &[Starter] = &[
     Starter {
         name: "Briefing",
         summary: "A weekly check-in: what changed, what's stuck, and who does the next thing",
-        theme: "Harbor",
+        theme: "Boardroom",
         slides: &[
             seed("title", "Weekly briefing", &["What changed, what's stuck, and what we do next"], "Open with what changed since last week."),
             seed(
@@ -63,7 +63,7 @@ const STARTERS: &[Starter] = &[
     Starter {
         name: "Lesson",
         summary: "A short class that ends with the learner explaining the idea",
-        theme: "Meadow",
+        theme: "Chalkboard",
         slides: &[
             seed("title", "How a lock works", &["A short lesson for people new to the idea"], ""),
             seed(
@@ -85,7 +85,7 @@ const STARTERS: &[Starter] = &[
     Starter {
         name: "Pitch",
         summary: "A ten-minute conversation about one promise, not a tour of features",
-        theme: "Ember",
+        theme: "Studio",
         slides: &[
             seed("title", "A quieter inbox", &["Ten minutes. One promise."], ""),
             seed(
@@ -114,7 +114,7 @@ const STARTERS: &[Starter] = &[
     Starter {
         name: "Field Notes",
         summary: "What an outing set out to see, and what it actually found",
-        theme: "Coral Reef",
+        theme: "Crayon Box",
         slides: &[
             seed("title", "Saturday on the ridge", &["What we went to see, and what we found"], ""),
             seed("titleAndContent", "Plan", &["Leave at dawn\n\tCold, clear, little wind\nWalk the west path\nBe back before dusk"], ""),
@@ -134,7 +134,7 @@ const STARTERS: &[Starter] = &[
     Starter {
         name: "Quarterly",
         summary: "A report meant to be read aloud in half an hour",
-        theme: "Paper",
+        theme: "Notebook",
         slides: &[
             seed("title", "Spring report", &["Read aloud in thirty minutes"], ""),
             seed(
@@ -151,7 +151,7 @@ const STARTERS: &[Starter] = &[
     Starter {
         name: "Evening Talk",
         summary: "A public talk the audience can check on the way home",
-        theme: "Nocturne",
+        theme: "Prism",
         slides: &[
             seed("title", "Lights out", &["A talk about how cities sleep"], ""),
             seed("titleAndContent", "Road map", &["Why the sky looks orange\nWhat a dark street is for\nOne change a block can make"], ""),
@@ -316,7 +316,7 @@ mod tests {
         let mut s = Session::new();
         let unknown = s.execute("file.new", &json!({"template": "Ion"})).unwrap_err();
         assert!(unknown.to_string().contains("Briefing"), "{unknown}");
-        let both = s.execute("file.new", &json!({"template": "Lesson", "theme": "Harbor"})).unwrap_err();
+        let both = s.execute("file.new", &json!({"template": "Lesson", "theme": "Boardroom"})).unwrap_err();
         assert!(both.to_string().contains("not both"), "{both}");
         let blank = s.execute("file.new", &json!({"template": "Lesson", "blank": true})).unwrap_err();
         assert!(blank.to_string().contains("blank"), "{blank}");

@@ -78,7 +78,7 @@ fn colors_dialog_apply_and_reject() {
     match &s.ui_requests[0] {
         UiRequest::Dialog { id, params } => {
             assert_eq!(id, "themeColors");
-            assert_eq!(params["name"], "DeckCraft");
+            assert_eq!(params["name"], "Sedge");
             let colors = params["colors"].as_object().unwrap();
             assert_eq!(colors.len(), 12);
             assert_eq!(colors["accent1"].as_str().unwrap(), format!("#{}", original.get(SchemeSlot::Accent1).hex()));
@@ -87,18 +87,18 @@ fn colors_dialog_apply_and_reject() {
         other => panic!("expected a dialog, got {other:?}"),
     }
 
-    s.execute("design.colors", &json!({"name": "Harbor"})).unwrap();
-    let harbor = builtin_color_schemes().into_iter().find(|c| c.name == "Harbor").unwrap();
-    assert_eq!(scheme(&s).name, "Harbor");
-    assert_eq!(scheme(&s).get(SchemeSlot::Accent1), harbor.get(SchemeSlot::Accent1));
+    s.execute("design.colors", &json!({"name": "Boardroom"})).unwrap();
+    let boardroom = builtin_color_schemes().into_iter().find(|c| c.name == "Boardroom").unwrap();
+    assert_eq!(scheme(&s).name, "Boardroom");
+    assert_eq!(scheme(&s).get(SchemeSlot::Accent1), boardroom.get(SchemeSlot::Accent1));
     assert_eq!(undo_len(&s), n + 1);
     assert_eq!(s.doc().unwrap().history.undo.last().unwrap().label, "Colors");
-    s.execute("design.colors", &json!({"name": "Harbor"})).unwrap();
+    s.execute("design.colors", &json!({"name": "Boardroom"})).unwrap();
     assert_eq!(undo_len(&s), n + 1, "the same scheme is not an undo step");
-    colors_dialog_rejects(&mut s, n, &harbor);
+    colors_dialog_rejects(&mut s, n, &boardroom);
 }
 
-fn colors_dialog_rejects(s: &mut Session, n: usize, harbor: &deckcraft_color::ColorScheme) {
+fn colors_dialog_rejects(s: &mut Session, n: usize, boardroom: &deckcraft_color::ColorScheme) {
     let err = s.execute("design.colors", &json!({"name": "Nope"})).unwrap_err().to_string();
     assert!(err.contains("no colour scheme `Nope`"), "{err}");
     assert!(s.execute("design.colors", &json!({"name": "  "})).is_err());
@@ -110,36 +110,36 @@ fn colors_dialog_rejects(s: &mut Session, n: usize, harbor: &deckcraft_color::Co
     assert!(s.execute("design.colors", &json!({"colors": {"phClr": "#112233"}})).is_err());
     assert!(s.execute("design.colors", &json!({"colors": {"nope": "#112233"}})).is_err());
     assert!(s.execute("design.colors", &json!({"colors": {"accent1": "zz"}})).is_err());
-    assert!(s.execute("design.colors", &json!({"name": "Harbor", "colors": {}})).is_err());
-    assert_eq!(scheme(s).name, "Harbor");
-    assert_eq!(scheme(s).get(SchemeSlot::Accent1), harbor.get(SchemeSlot::Accent1));
+    assert!(s.execute("design.colors", &json!({"name": "Boardroom", "colors": {}})).is_err());
+    assert_eq!(scheme(s).name, "Boardroom");
+    assert_eq!(scheme(s).get(SchemeSlot::Accent1), boardroom.get(SchemeSlot::Accent1));
     assert_eq!(undo_len(s), n + 1);
-    colors_dialog_custom_overrides(s, n, harbor);
+    colors_dialog_custom_overrides(s, n, boardroom);
 }
 
-fn colors_dialog_custom_overrides(s: &mut Session, n: usize, harbor: &deckcraft_color::ColorScheme) {
+fn colors_dialog_custom_overrides(s: &mut Session, n: usize, boardroom: &deckcraft_color::ColorScheme) {
     s.execute("design.colors", &json!({"colors": {"accent1": "112233"}})).unwrap();
     assert_eq!(scheme(s).name, "Custom");
     assert_eq!(scheme(s).get(SchemeSlot::Accent1).hex(), "112233");
-    assert_eq!(scheme(s).get(SchemeSlot::Accent2), harbor.get(SchemeSlot::Accent2));
+    assert_eq!(scheme(s).get(SchemeSlot::Accent2), boardroom.get(SchemeSlot::Accent2));
     assert_eq!(undo_len(s), n + 2);
 
-    let meadow = builtin_color_schemes().into_iter().find(|c| c.name == "Meadow").unwrap();
-    s.execute("design.colors", &json!({"name": "Meadow", "colors": {"lt1": "#010203"}})).unwrap();
-    assert_eq!(scheme(s).name, "Meadow");
+    let chalkboard = builtin_color_schemes().into_iter().find(|c| c.name == "Chalkboard").unwrap();
+    s.execute("design.colors", &json!({"name": "Chalkboard", "colors": {"lt1": "#010203"}})).unwrap();
+    assert_eq!(scheme(s).name, "Chalkboard");
     assert_eq!(scheme(s).get(SchemeSlot::Lt1).hex(), "010203");
-    assert_eq!(scheme(s).get(SchemeSlot::Accent1), meadow.get(SchemeSlot::Accent1));
+    assert_eq!(scheme(s).get(SchemeSlot::Accent1), chalkboard.get(SchemeSlot::Accent1));
     assert_eq!(undo_len(s), n + 3);
 
     s.execute("design.colors", &json!({"name": "Talk", "colors": {"dk1": "#ABCDEF"}})).unwrap();
     assert_eq!(scheme(s).name, "Talk");
     assert_eq!(scheme(s).get(SchemeSlot::Dk1).hex(), "ABCDEF");
     assert_eq!(scheme(s).get(SchemeSlot::Lt1).hex(), "010203");
-    assert_eq!(scheme(s).get(SchemeSlot::Accent1), meadow.get(SchemeSlot::Accent1));
+    assert_eq!(scheme(s).get(SchemeSlot::Accent1), chalkboard.get(SchemeSlot::Accent1));
 
     s.execute("edit.undo", &json!({})).unwrap();
-    assert_eq!(scheme(s).name, "Meadow");
-    assert_eq!(scheme(s).get(SchemeSlot::Dk1), meadow.get(SchemeSlot::Dk1));
+    assert_eq!(scheme(s).name, "Chalkboard");
+    assert_eq!(scheme(s).get(SchemeSlot::Dk1), chalkboard.get(SchemeSlot::Dk1));
 }
 
 #[test]
@@ -308,7 +308,7 @@ fn background_picture_options_tile_transparency_and_copy() {
 #[test]
 fn background_all_applies_to_master_and_new_slides_inherit() {
     let mut s = Session::with_new();
-    s.execute("file.new", &json!({"theme": "Nocturne"})).unwrap();
+    s.execute("file.new", &json!({"theme": "Prism"})).unwrap();
     let s0 = s.execute("slide.inspect", &json!({"index": 0})).unwrap();
     assert_eq!(s0["background"], "#121826");
 
@@ -346,7 +346,7 @@ fn background_all_applies_to_master_and_new_slides_inherit() {
 #[test]
 fn background_copy_from_slide_following_master_preserves_master_and_layout_backgrounds() {
     let mut s = Session::with_new();
-    s.execute("file.new", &json!({"theme": "Nocturne"})).unwrap();
+    s.execute("file.new", &json!({"theme": "Prism"})).unwrap();
     s.execute("slide.new", &json!({"layout": "titleAndContent"})).unwrap();
 
     let custom_layout_bg = Background::Fill { fill: Fill::solid(deckcraft_model::ColorRef::rgb(deckcraft_color::Rgba::rgb(0x22, 0x22, 0x22))) };
@@ -389,7 +389,7 @@ fn background_copy_from_slide_following_master_preserves_master_and_layout_backg
 #[test]
 fn background_reset_all_preserves_master_and_layout_backgrounds() {
     let mut s = Session::with_new();
-    s.execute("file.new", &json!({"theme": "Nocturne"})).unwrap();
+    s.execute("file.new", &json!({"theme": "Prism"})).unwrap();
     s.execute("slide.new", &json!({"layout": "titleAndContent"})).unwrap();
 
     let custom_layout_bg = Background::Fill { fill: Fill::solid(deckcraft_model::ColorRef::rgb(deckcraft_color::Rgba::rgb(0x33, 0x33, 0x33))) };
@@ -431,7 +431,7 @@ fn background_reset_all_preserves_master_and_layout_backgrounds() {
 #[test]
 fn background_all_only_touches_used_masters() {
     let mut s = Session::with_new();
-    s.execute("file.new", &json!({"theme": "Nocturne"})).unwrap();
+    s.execute("file.new", &json!({"theme": "Prism"})).unwrap();
 
     // Add a second master to presentation
     let second_master_bg = Background::Fill { fill: Fill::solid(deckcraft_model::ColorRef::rgb(deckcraft_color::Rgba::rgb(0x55, 0x55, 0x55))) };
@@ -458,7 +458,7 @@ fn background_all_only_touches_used_masters() {
 #[test]
 fn background_all_clears_layout_overrides_even_if_slides_and_master_match() {
     let mut s = Session::with_new();
-    s.execute("file.new", &json!({"theme": "Nocturne"})).unwrap();
+    s.execute("file.new", &json!({"theme": "Prism"})).unwrap();
 
     // Set all slides and master to #AA0000
     s.execute("design.background", &json!({"color": "#AA0000", "all": true})).unwrap();

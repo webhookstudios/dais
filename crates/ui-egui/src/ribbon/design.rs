@@ -161,13 +161,36 @@ pub(super) fn design(app: &mut SlideApp, ui: &mut Ui) {
 }
 
 pub fn paint_theme_tile(p: &egui::Painter, r: Rect, th: &deckcraft_model::Theme) {
-    let bg = theme::to_color32(th.colors.get(deckcraft_color::SchemeSlot::Lt1));
-    let fg = theme::to_color32(th.colors.get(deckcraft_color::SchemeSlot::Dk1));
-    p.rect(r, CornerRadius::same(2), bg, Stroke::new(1.0, Color32::from_gray(200)), egui::StrokeKind::Inside);
-    p.text(r.min + vec2(8.0, r.height() * 0.42), Align2::LEFT_CENTER, "Aa", theme::font(r.height() * 0.38), fg);
-    let w = (r.width() - 16.0) / 6.0;
-    for k in 0..6 {
-        let c = theme::to_color32(th.colors.colors.get(4 + k).copied().unwrap_or(deckcraft_color::Rgba::BLACK));
-        p.rect_filled(Rect::from_min_size(pos2(r.min.x + 8.0 + k as f32 * w, r.max.y - 11.0), vec2(w - 1.5, 5.0)), CornerRadius::ZERO, c);
+    // The design itself: its title slide rendered once per theme (colors, fonts and art), with
+    // the theme's name as the title.
+    let key = format!("{}|{:?}|{}|{}", th.name, th.colors.colors, th.fonts.major.latin, th.fonts.minor.latin);
+    let id = egui::Id::unique(("theme-tile", key.as_str()));
+    let ctx = p.ctx().clone();
+    let tex = ctx.data(|d| d.get_temp::<egui::TextureHandle>(id)).or_else(|| {
+        let mut deck = deckcraft_model::defaults::blank_presentation(deckcraft_model::defaults::WIDE, th.clone(), true);
+        let slide = std::sync::Arc::make_mut(deck.slides.first_mut()?);
+        for (i, shape) in slide.shapes.iter_mut().enumerate() {
+            let text = if i == 0 { th.name.as_str() } else { "Subtitle" };
+            if let Some(body) = shape.text.as_mut() {
+                body.paragraphs = vec![deckcraft_model::text::Paragraph::new(text)];
+            }
+        }
+        let opts = deckcraft_render::RenderOpts { scale: 400.0 / 960.0, size: Some((400, 225)), threads: 0, ..Default::default() };
+        let img = deckcraft_render::render_slide(&deck, 0, &opts);
+        let tex = ctx.load_texture(format!("theme-tile-{}", th.name), crate::textures::to_color_image(&img, false), egui::TextureOptions::LINEAR);
+        ctx.data_mut(|d| d.insert_temp(id, tex.clone()));
+        Some(tex)
+    });
+    match tex {
+        Some(tex) => {
+            p.image(tex.id(), r, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
+            p.rect_stroke(r, CornerRadius::same(2), Stroke::new(1.0, Color32::from_black_alpha(40)), egui::StrokeKind::Inside);
+        }
+        None => {
+            let bg = theme::to_color32(th.colors.get(deckcraft_color::SchemeSlot::Lt1));
+            let fg = theme::to_color32(th.colors.get(deckcraft_color::SchemeSlot::Dk1));
+            p.rect(r, CornerRadius::same(2), bg, Stroke::new(1.0, Color32::from_gray(200)), egui::StrokeKind::Inside);
+            p.text(r.min + vec2(8.0, r.height() * 0.42), Align2::LEFT_CENTER, "Aa", theme::font(r.height() * 0.38), fg);
+        }
     }
 }

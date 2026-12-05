@@ -68,8 +68,8 @@ pub struct Theme {
 impl Default for Theme {
     fn default() -> Self {
         builtin_themes().into_iter().next().unwrap_or_else(|| Theme {
-            name: "DeckCraft".into(),
-            colors: ColorScheme::new("DeckCraft", [Rgba::BLACK; 12]),
+            name: "Sedge".into(),
+            colors: ColorScheme::new("Sedge", [Rgba::BLACK; 12]),
             fonts: FontScheme::default(),
             format: FormatScheme::default(),
             raw_extra: None,
@@ -119,7 +119,7 @@ pub fn default_format() -> FormatScheme {
         })
     };
     FormatScheme {
-        name: "DeckCraft".into(),
+        name: "Sedge".into(),
         fills: vec![Fill::solid(ph()), grad(110000, 92000), grad(105000, 80000)],
         lines: vec![Line::solid(ph(), 0.75), Line::solid(ph(), 1.0), Line::solid(ph(), 1.5)],
         effects: vec![
@@ -188,17 +188,9 @@ pub fn builtin_themes() -> Vec<Theme> {
         format: default_format(),
         raw_extra: None,
     };
+    // Dais's own designs (see `designs.rs` for their art): business, education and creative.
+    // A dark design swaps its dark and light colours, so text stays `tx1` on a `bg1` background.
     vec![
-        t(
-            "DeckCraft",
-            scheme(
-                "DeckCraft",
-                ["000000", "FFFFFF", "1E2B3C", "EDEBE7", "2E6FD8", "F26B1D", "2EA36F", "8A5CD8", "D83F6B", "E3B21C", "2E6FD8", "7A5BA6"],
-            ),
-            "Inter",
-            "Inter",
-        ),
-        // The Sedge family's own look: Young Serif headings, Public Sans text, teal and gold.
         t(
             "Sedge",
             scheme("Sedge", ["1E2B26", "FFFFFF", "1D4A43", "F4F2EA", "247268", "C9A23A", "4C8A4A", "8FA88E", "B5603A", "5B7D9A", "247268", "6B5B95"]),
@@ -206,58 +198,82 @@ pub fn builtin_themes() -> Vec<Theme> {
             "Public Sans",
         ),
         t(
-            "Harbor",
+            "Boardroom",
             scheme(
-                "Harbor",
-                ["0B1F2A", "FFFFFF", "12384D", "E4EEF2", "1B7FA6", "36B3A8", "F2C14E", "F78154", "5D576B", "8AA29E", "1B7FA6", "5D576B"],
+                "Boardroom",
+                ["1B2333", "FFFFFF", "14213D", "EEF1F6", "2F6FDE", "E09F3E", "3BA17C", "9B6BCC", "D1495B", "5C7A99", "2F6FDE", "9B6BCC"],
             ),
-            "Merriweather",
-            "Open Sans",
-        ),
-        t(
-            "Ember",
-            scheme("Ember", ["1A1A1A", "FFFCF7", "3D2B1F", "F6EDE3", "D9480F", "F59F00", "A61E4D", "5C940D", "1971C2", "862E9C", "D9480F", "862E9C"]),
             "Montserrat",
+            "Open Sans",
+        ),
+        t(
+            "Ledger",
+            scheme(
+                "Ledger",
+                ["2B2B2B", "FFFFFF", "3A3A3A", "F2EEE4", "2E8B57", "C9A227", "4C6A92", "B4654A", "7A7A7A", "6B8F71", "2E8B57", "4C6A92"],
+            ),
+            "Merriweather",
             "Lato",
         ),
         t(
-            "Meadow",
+            "Summit",
             scheme(
-                "Meadow",
-                ["14281D", "FFFFFF", "2D4A37", "EEF5EE", "4C9A2A", "A4C639", "2F6F4E", "E9B44C", "9B2915", "50A2A7", "2F6F4E", "9B2915"],
+                "Summit",
+                ["F4F7FB", "0E1726", "1C2B45", "E3E9F2", "3D8BFF", "22D3EE", "A3E635", "F59E0B", "F43F5E", "8B5CF6", "7CB4FF", "B9A3FF"],
+            ),
+            "Inter",
+            "Inter",
+        ),
+        t(
+            "Chalkboard",
+            scheme(
+                "Chalkboard",
+                ["F5F3EA", "21392E", "E8E4D4", "2C4A3C", "F7D774", "F28D8D", "8FD3F4", "B7E4A2", "F6B26B", "C7A6F2", "8FD3F4", "C7A6F2"],
+            ),
+            "Nunito Sans",
+            "Nunito Sans",
+        ),
+        t(
+            "Notebook",
+            scheme(
+                "Notebook",
+                ["2A2F3A", "FFFFFF", "1F3A5F", "EEF3F9", "2F6DB5", "E26D5C", "3E9E6E", "F2B134", "8A6FB5", "4BA3A3", "2F6DB5", "8A6FB5"],
             ),
             "Merriweather",
             "Open Sans",
         ),
         t(
-            "Nocturne",
+            "Crayon Box",
             scheme(
-                "Nocturne",
-                ["FFFFFF", "121826", "F2F4F8", "1E2638", "7C5CFF", "00C2A8", "FF6B9A", "FFC53D", "4DA3FF", "B2F35F", "7C5CFF", "FF6B9A"],
-            ),
-            "Inter",
-            "Inter",
-        ),
-        t(
-            "Paper",
-            scheme("Paper", ["262626", "FFFFFF", "404040", "F2F2F2", "595959", "8C8C8C", "C0504D", "4F81BD", "9BBB59", "F79646", "4F81BD", "8064A2"]),
-            "Playfair Display",
-            "Lato",
-        ),
-        t(
-            "Coral Reef",
-            scheme(
-                "Coral Reef",
-                ["0F2A33", "FFFFFF", "0E4D64", "FDF1EC", "FF6F59", "254441", "43AA8B", "B2B09B", "EF3054", "3F88C5", "3F88C5", "EF3054"],
+                "Crayon Box",
+                ["253046", "FFFFFF", "2E3A59", "FFF7E8", "FF6B6B", "FFD166", "06D6A0", "4D96FF", "9B5DE5", "F15BB5", "4D96FF", "9B5DE5"],
             ),
             "Poppins",
             "Nunito Sans",
         ),
         t(
-            "Slate",
-            scheme("Slate", ["111827", "FFFFFF", "374151", "F3F4F6", "6366F1", "0EA5E9", "10B981", "F59E0B", "EF4444", "8B5CF6", "6366F1", "8B5CF6"]),
-            "Roboto",
-            "Roboto",
+            "Studio",
+            scheme(
+                "Studio",
+                ["141414", "FFFFFF", "2A2A2A", "F4EFE6", "F2643D", "2E4057", "F5B83D", "5A8F7B", "B23A48", "6C757D", "F2643D", "2E4057"],
+            ),
+            "Playfair Display",
+            "Lato",
+        ),
+        t(
+            "Prism",
+            scheme("Prism", ["F6F2FF", "120F24", "231E40", "E9E3FF", "FF4FA3", "32D6FF", "8A5CFF", "FFC24B", "4BE3A0", "FF7A59", "32D6FF", "8A5CFF"]),
+            "Montserrat",
+            "Inter",
+        ),
+        t(
+            "Terrazzo",
+            scheme(
+                "Terrazzo",
+                ["2D2A26", "FFFFFF", "4A3F35", "F3ECE2", "E07A5F", "3D405B", "81B29A", "F2CC8F", "B5838D", "6D9DC5", "3D405B", "B5838D"],
+            ),
+            "Poppins",
+            "Lato",
         ),
     ]
 }

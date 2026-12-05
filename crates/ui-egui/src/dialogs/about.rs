@@ -20,17 +20,20 @@ pub fn about(_app: &mut SlideApp, ui: &mut Ui) {
     ui.vertical_centered(|ui| {
         let (r, _) = ui.allocate_exact_size(vec2(64.0, 64.0), Sense::hover());
         paint_logo(ui.painter(), r);
-        ui.label(egui::RichText::new("DeckCraft").font(theme::bold(22.0)));
+        ui.label(egui::RichText::new("Dais").font(theme::display(26.0)));
         ui.label(egui::RichText::new(version_line()).color(t.text_dim));
         ui.add_space(6.0);
-        ui.label("Presentations and slide shows, rebuilt from scratch in pure Rust.");
-        ui.label("An open-source, clean-room project. Not affiliated with Microsoft.");
+        ui.label("Presentations and slide shows, by Webhook Studios.");
+        ui.label("Built on DeckCraft by the ArtCraft Team (MIT OR Apache-2.0). Not affiliated with Microsoft.");
         ui.add_space(6.0);
-        ui.hyperlink_to("Join our community on Discord", deckcraft_engine::links::DISCORD);
-        ui.hyperlink_to("getartcraft.com/apps/deckcraft", deckcraft_engine::links::APP_PAGE);
+        ui.hyperlink_to("Webhook Studios apps", deckcraft_engine::links::APP_PAGE);
         ui.hyperlink_to("Source on GitHub", deckcraft_engine::links::GITHUB);
         ui.add_space(6.0);
-        ui.label(egui::RichText::new("MIT OR Apache-2.0 · © 2026 ArtCraft Team and the DeckCraft contributors").size(11.0).color(t.text_faint));
+        ui.label(
+            egui::RichText::new("MIT OR Apache-2.0 · © 2026 Webhook Studios · DeckCraft © 2026 ArtCraft Team and contributors")
+                .size(11.0)
+                .color(t.text_faint),
+        );
     });
 }
 
@@ -49,20 +52,31 @@ pub fn version_line() -> String {
     s
 }
 
-/// DeckCraft's mark, drawn in code: a slide card with a play triangle in our orange.
+/// Dais's mark, drawn in code after the app icon: a teal tile with a presentation screen on a
+/// stand, its chart's tallest bar lit by a gold spot.
 pub fn paint_logo(p: &egui::Painter, r: Rect) {
-    let orange = Color32::from_rgb(0xF2, 0x6B, 0x1D);
-    let deep = Color32::from_rgb(0xC2, 0x4E, 0x14);
-    let card = r.shrink(r.width() * 0.08);
-    p.rect_filled(card.translate(vec2(r.width() * 0.04, r.width() * 0.05)), CornerRadius::same((r.width() * 0.14) as u8), deep);
-    p.rect_filled(card, CornerRadius::same((r.width() * 0.14) as u8), orange);
-    let c = card.center();
-    let s = card.width() * 0.22;
-    p.add(egui::Shape::convex_polygon(
-        vec![pos2(c.x - s * 0.7, c.y - s), pos2(c.x + s, c.y), pos2(c.x - s * 0.7, c.y + s)],
-        Color32::WHITE,
-        Stroke::NONE,
-    ));
+    let u = r.width() / 1024.0;
+    let at = |x: f32, y: f32| pos2(r.left() + x * u, r.top() + y * u);
+    let rect = |x0: f32, y0: f32, x1: f32, y1: f32| Rect::from_min_max(at(x0, y0), at(x1, y1));
+    let round = |v: f32| CornerRadius::same((v * u).round().clamp(0.0, 255.0) as u8);
+    let teal = Color32::from_rgb(0x26, 0x73, 0x6A);
+    let deep = Color32::from_rgb(0x21, 0x6A, 0x61);
+    let cream = Color32::from_rgb(0xF7, 0xF7, 0xF3);
+    p.rect_filled(rect(24.0, 24.0, 1000.0, 1000.0), round(230.0), teal);
+    p.rect_filled(rect(188.0, 187.0, 836.0, 241.0), round(27.0), cream);
+    p.rect_filled(rect(227.0, 241.0, 797.0, 651.0), CornerRadius::ZERO, cream);
+    p.rect_filled(rect(227.0, 629.0, 797.0, 651.0), CornerRadius::ZERO, Color32::from_rgb(0xB8, 0xCF, 0xC9));
+    p.rect_filled(rect(292.0, 499.0, 368.0, 597.0), round(10.0), Color32::from_rgb(0x98, 0xB9, 0xB3));
+    p.rect_filled(rect(401.0, 423.0, 477.0, 597.0), round(10.0), Color32::from_rgb(0x5F, 0x92, 0x8A));
+    p.rect_filled(rect(510.0, 336.0, 586.0, 597.0), round(10.0), deep);
+    p.circle_filled(at(548.0, 313.0), 24.0 * u, Color32::from_rgb(0xF2, 0xC4, 0x6D));
+    for (x1, y) in [(750.0, 346.0), (728.0, 411.0), (750.0, 477.0)] {
+        p.rect_filled(rect(618.0, y - 11.0, x1, y + 11.0), round(11.0), Color32::from_rgb(0xA1, 0xC0, 0xBA));
+    }
+    let leg = Stroke::new((26.0 * u).max(1.0), cream);
+    p.line_segment([at(512.0, 652.0), at(512.0, 826.0)], leg);
+    p.line_segment([at(512.0, 718.0), at(390.0, 836.0)], leg);
+    p.line_segment([at(512.0, 718.0), at(634.0, 836.0)], leg);
 }
 
 #[cfg(test)]

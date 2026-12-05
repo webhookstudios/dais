@@ -11,6 +11,7 @@ pub mod anim;
 pub mod bidi;
 pub mod chart;
 pub mod defaults;
+pub mod designs;
 pub mod edit;
 pub use craft_drawingml::numfmt;
 pub mod resolve;

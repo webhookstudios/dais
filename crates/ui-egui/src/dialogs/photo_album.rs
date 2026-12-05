@@ -85,7 +85,7 @@ fn album_choice(ui: &mut Ui, d: &mut Dialog, id: &str, name: &str, key: &str, de
     });
 }
 
-const ALBUM_THEMES: &[&str] = &["DeckCraft", "Harbor", "Ember", "Meadow", "Nocturne", "Paper", "Coral Reef", "Slate"];
+const ALBUM_THEMES: &[&str] = &["Sedge", "Boardroom", "Ledger", "Summit", "Chalkboard", "Notebook", "Crayon Box", "Studio", "Prism", "Terrazzo"];
 
 fn current_theme(app: &SlideApp) -> String {
     app.session

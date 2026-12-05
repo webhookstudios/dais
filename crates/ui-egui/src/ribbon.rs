@@ -55,9 +55,10 @@ use slide_show::{record, slide_show};
 use smartart::smartart_design;
 pub use table::paint_table_style;
 use table::{table_design, table_layout};
+pub(crate) use title_bar::title_geometry;
 pub use title_bar::{MAC_CONTENT_LEFT, MAC_TITLE_BAR, TITLE_H, title_bar};
 #[cfg(test)]
-use title_bar::{MAC_LIGHT, MAC_LIGHT_PITCH, MAC_LIGHTS_LEFT, title_geometry};
+use title_bar::{MAC_LIGHT, MAC_LIGHT_PITCH, MAC_LIGHTS_LEFT};
 pub use transitions::paint_transition_tile;
 #[cfg(test)]
 use transitions::transition_effect_rows;
@@ -82,7 +83,7 @@ fn run(app: &mut SlideApp, id: &str, p: Value) {
 }
 
 /// Which contextual tabs apply to the selection.
-fn contextual(app: &SlideApp) -> Vec<&'static str> {
+pub(crate) fn contextual(app: &SlideApp) -> Vec<&'static str> {
     let mut v = vec![];
     let Some(st) = app.session.active() else { return v };
     if st.selection.target == Target::Handout {
@@ -120,11 +121,11 @@ fn contextual(app: &SlideApp) -> Vec<&'static str> {
 // This is an existing saved/control-channel key, not the displayed label.
 const DIAGRAM_TAB_ID: &str = "SmartArt Design";
 
-fn tab_label(id: &str) -> &str {
+pub(crate) fn tab_label(id: &str) -> &str {
     if id == DIAGRAM_TAB_ID { "Diagram Design" } else { id }
 }
 
-const TABS: [&str; 10] = ["Home", "Insert", "Draw", "Design", "Transitions", "Animations", "Slide Show", "Record", "Review", "View"];
+pub(crate) const TABS: [&str; 10] = ["Home", "Insert", "Draw", "Design", "Transitions", "Animations", "Slide Show", "Record", "Review", "View"];
 
 /// Tab row and the ribbon card.
 pub fn show(app: &mut SlideApp, ui: &mut Ui) {
@@ -133,64 +134,23 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
     if !TABS.contains(&app.ui.tab.as_str()) && !ctx_tabs.contains(&app.ui.tab.as_str()) {
         app.ui.tab = "Home".into();
     }
-    let h = 28.0 + if app.ui.ribbon_collapsed { 4.0 } else { RIBBON_H + 20.0 };
+    // The Sedge shell picks toolbars from its rail: no tab row, and a hidden toolbar takes no room.
+    let tabs = !app.sedge.shell;
+    if !tabs && app.ui.ribbon_collapsed {
+        return;
+    }
+    let top = if tabs { 30.0 } else { 4.0 };
+    let h = if tabs { 28.0 + if app.ui.ribbon_collapsed { 4.0 } else { RIBBON_H + 20.0 } } else { top + RIBBON_H + 18.0 };
     egui::Panel::top("ribbon").exact_size(h).frame(egui::Frame::NONE.fill(t.chrome)).show(ui, |ui| {
         let rect = ui.max_rect();
-        // Tabs. File comes first and opens the File tab's full-window view (Backstage), as in
-        // PowerPoint.
-        let mut x = rect.min.x + 12.0;
-        let y = rect.min.y + 2.0;
-        {
-            let w = ui.fonts_mut(|f| f.layout_no_wrap("File".to_string(), theme::font(13.0), t.text).size().x) + 18.0;
-            let r = Rect::from_min_size(pos2(x, y), vec2(w, 24.0));
-            let resp = ui.interact(r, ui.scope_id().with("tab_file"), Sense::click());
-            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "File"));
-            if resp.hovered() {
-                ui.painter().rect_filled(r.shrink2(vec2(2.0, 2.0)), CornerRadius::same(4), t.hover);
-            }
-            ui.painter().text(r.center(), Align2::CENTER_CENTER, "File", theme::font(13.0), t.text);
-            if resp.on_hover_text("File (Alt+F)").clicked() {
-                app.open_backstage(crate::backstage::Page::Home);
-            }
-            x += w + 2.0;
-        }
-        let all: Vec<(&str, bool)> = TABS.iter().map(|s| (*s, false)).chain(ctx_tabs.iter().map(|s| (*s, true))).collect();
-        for (name, contextual) in all {
-            let label = tab_label(name);
-            let font = theme::font(13.0);
-            let w = ui.fonts_mut(|f| f.layout_no_wrap(label.to_string(), font.clone(), t.text).size().x) + 18.0;
-            let r = Rect::from_min_size(pos2(x, y), vec2(w, 24.0));
-            let resp = ui.interact(r, ui.scope_id().with(("tab", name)), Sense::click());
-            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
-            let active = app.ui.tab == name;
-            if resp.hovered() && !active {
-                ui.painter().rect_filled(r.shrink2(vec2(2.0, 2.0)), CornerRadius::same(4), t.hover);
-            }
-            let col = if contextual { t.contextual } else { t.text };
-            let f = if active { theme::bold(13.0) } else { font };
-            ui.painter().text(r.center(), Align2::CENTER_CENTER, label, f, col);
-            if active {
-                let uw = (w - 20.0).max(16.0);
-                ui.painter().rect_filled(Rect::from_center_size(pos2(r.center().x, r.max.y - 1.0), vec2(uw, 3.0)), CornerRadius::same(1), t.accent);
-            }
-            if resp.clicked() {
-                if active {
-                    app.ui.ribbon_collapsed = !app.ui.ribbon_collapsed;
-                } else {
-                    app.ui.tab = name.to_string();
-                    app.ui.ribbon_collapsed = false;
-                }
-            }
-            if resp.double_clicked() {
-                app.ui.ribbon_collapsed = !app.ui.ribbon_collapsed;
-            }
-            x += w + 2.0;
+        if tabs {
+            tab_row(app, ui, &ctx_tabs, rect);
         }
         if app.ui.ribbon_collapsed {
             return;
         }
         // The white card.
-        let card = Rect::from_min_max(pos2(rect.min.x + 8.0, rect.min.y + 30.0), pos2(rect.max.x - 8.0, rect.min.y + 30.0 + RIBBON_H + 10.0));
+        let card = Rect::from_min_max(pos2(rect.min.x + 8.0, rect.min.y + top), pos2(rect.max.x - 8.0, rect.min.y + top + RIBBON_H + 10.0));
         ui.painter().rect_filled(card.translate(vec2(0.0, 1.0)), CornerRadius::same(10), t.card_border);
         ui.painter().rect_filled(card, CornerRadius::same(10), t.card);
         let inner = Rect::from_min_size(pos2(card.min.x + 10.0, card.min.y + 5.0), vec2(card.width() - 20.0, RIBBON_H));
@@ -280,6 +240,61 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
             ui.ctx().request_repaint();
         }
     });
+}
+
+/// The classic tab row: File, the toolbars, then the selection's own toolbars.
+fn tab_row(app: &mut SlideApp, ui: &mut Ui, ctx_tabs: &[&'static str], rect: Rect) {
+    let t = Tokens::get(ui.ctx());
+    // Tabs. File comes first and opens the File tab's full-window view (Backstage), as in
+    // PowerPoint.
+    let mut x = rect.min.x + 12.0;
+    let y = rect.min.y + 2.0;
+    {
+        let w = ui.fonts_mut(|f| f.layout_no_wrap("File".to_string(), theme::font(13.0), t.text).size().x) + 18.0;
+        let r = Rect::from_min_size(pos2(x, y), vec2(w, 24.0));
+        let resp = ui.interact(r, ui.scope_id().with("tab_file"), Sense::click());
+        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "File"));
+        if resp.hovered() {
+            ui.painter().rect_filled(r.shrink2(vec2(2.0, 2.0)), CornerRadius::same(4), t.hover);
+        }
+        ui.painter().text(r.center(), Align2::CENTER_CENTER, "File", theme::font(13.0), t.text);
+        if resp.on_hover_text("File (Alt+F)").clicked() {
+            app.open_backstage(crate::backstage::Page::Home);
+        }
+        x += w + 2.0;
+    }
+    let all: Vec<(&str, bool)> = TABS.iter().map(|s| (*s, false)).chain(ctx_tabs.iter().map(|s| (*s, true))).collect();
+    for (name, contextual) in all {
+        let label = tab_label(name);
+        let font = theme::font(13.0);
+        let w = ui.fonts_mut(|f| f.layout_no_wrap(label.to_string(), font.clone(), t.text).size().x) + 18.0;
+        let r = Rect::from_min_size(pos2(x, y), vec2(w, 24.0));
+        let resp = ui.interact(r, ui.scope_id().with(("tab", name)), Sense::click());
+        resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+        let active = app.ui.tab == name;
+        if resp.hovered() && !active {
+            ui.painter().rect_filled(r.shrink2(vec2(2.0, 2.0)), CornerRadius::same(4), t.hover);
+        }
+        let col = if contextual { t.contextual } else { t.text };
+        let f = if active { theme::bold(13.0) } else { font };
+        ui.painter().text(r.center(), Align2::CENTER_CENTER, label, f, col);
+        if active {
+            let uw = (w - 20.0).max(16.0);
+            ui.painter().rect_filled(Rect::from_center_size(pos2(r.center().x, r.max.y - 1.0), vec2(uw, 3.0)), CornerRadius::same(1), t.accent);
+        }
+        if resp.clicked() {
+            if active {
+                app.ui.ribbon_collapsed = !app.ui.ribbon_collapsed;
+            } else {
+                app.ui.tab = name.to_string();
+                app.ui.ribbon_collapsed = false;
+            }
+        }
+        if resp.double_clicked() {
+            app.ui.ribbon_collapsed = !app.ui.ribbon_collapsed;
+        }
+        x += w + 2.0;
+    }
 }
 
 fn spare_room_id(tab: &str) -> egui::Id {

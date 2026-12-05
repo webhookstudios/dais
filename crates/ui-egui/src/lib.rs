@@ -28,6 +28,7 @@ pub mod menus;
 pub mod opening;
 pub mod presenter;
 pub mod ribbon;
+pub mod sedge;
 pub mod settings;
 pub mod show;
 pub mod sorter;
@@ -215,6 +216,8 @@ struct InputTarget {
 }
 
 pub struct SlideApp {
+    /// The Sedge shell and its panels' state.
+    pub sedge: sedge::State,
     /// Shape Fill's last colour (a command colour parameter): the button applies it again. Accent 1 until one is picked.
     pub last_fill: serde_json::Value,
     /// Shape Outline's last colour, likewise. Text 1 until one is picked.

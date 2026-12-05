@@ -198,6 +198,13 @@ pub fn builtin_themes() -> Vec<Theme> {
             "Inter",
             "Inter",
         ),
+        // The Sedge family's own look: Young Serif headings, Public Sans text, teal and gold.
+        t(
+            "Sedge",
+            scheme("Sedge", ["1E2B26", "FFFFFF", "1D4A43", "F4F2EA", "247268", "C9A23A", "4C8A4A", "8FA88E", "B5603A", "5B7D9A", "247268", "6B5B95"]),
+            "Young Serif",
+            "Public Sans",
+        ),
         t(
             "Harbor",
             scheme(

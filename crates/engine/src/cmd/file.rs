@@ -17,11 +17,29 @@ pub fn specs() -> Vec<CommandSpec> {
             "New Presentation",
             ["File"],
             Some("Cmd+N"),
-            "{theme?: name, template?: starter name, size?: [w,h] pt, blank?: bool}",
+            "{theme?: name, template?: starter name, file?: path of a template file (opens an untitled copy), size?: [w,h] pt, blank?: bool}",
             always,
             new
         ),
+        cmd!(
+            noundo "file.defaults",
+            "Change Defaults",
+            [],
+            None,
+            "{theme?: built-in theme name (\"\" = the first), size?: widescreen|standard, author?, units?: inches|centimeters|points|pixels} → the defaults: what a blank new presentation starts with",
+            always,
+            set_defaults
+        ),
         cmd!(query "file.templates", "Starter Templates", [], None, "{} → [{name, summary, theme, slides}]", always, templates),
+        cmd!(
+            noundo "file.userTemplates",
+            "Your Templates",
+            [],
+            None,
+            "{} → {folder, templates: [{name, path, modified}]}: the personal templates folder (made when missing) and the presentation files in it",
+            always,
+            user_templates
+        ),
         cmd!(noundo "file.open", "Open…", ["File"], Some("Cmd+O"), "{path}", always, open),
         cmd!(
             noundo "file.adopt",
@@ -80,6 +98,35 @@ fn theme_named(name: &str) -> Option<deckcraft_model::Theme> {
     deckcraft_model::theme::builtin_themes().into_iter().find(|t| t.name.eq_ignore_ascii_case(name))
 }
 
+fn set_defaults(s: &mut Session, p: &Value) -> Result<Value> {
+    if let Some(name) = str_param(p, "theme") {
+        if !name.is_empty() && theme_named(name).is_none() {
+            return Err(bad("file.defaults", format!("there is no built-in theme called “{name}”")));
+        }
+        s.prefs.default_theme = theme_named(name).map(|t| t.name).unwrap_or_default();
+    }
+    if let Some(size) = str_param(p, "size") {
+        s.prefs.default_size = match size {
+            "widescreen" | "16:9" => "widescreen".into(),
+            "standard" | "4:3" => "standard".into(),
+            other => return Err(bad("file.defaults", format!("size “{other}” isn't widescreen or standard"))),
+        };
+    }
+    if let Some(author) = str_param(p, "author") {
+        s.prefs.author = author.chars().take(256).collect();
+    }
+    if let Some(units) = p.get("units") {
+        s.prefs.units = serde_json::from_value(units.clone())
+            .map_err(|_| bad("file.defaults", format!("units {units} aren't inches, centimeters, points or pixels")))?;
+    }
+    Ok(json!({"theme": s.prefs.default_theme, "size": s.prefs.default_size, "author": s.prefs.author, "units": s.prefs.units}))
+}
+
+/// The slide size a blank new presentation gets from the preferences.
+fn default_size(s: &Session) -> deckcraft_geom::Size {
+    if s.prefs.default_size == "standard" { defaults::STANDARD } else { defaults::WIDE }
+}
+
 fn slide_size(p: &Value) -> deckcraft_geom::Size {
     p.get("size")
         .and_then(Value::as_array)
@@ -99,7 +146,43 @@ fn templates(_s: &mut Session, _p: &Value) -> Result<Value> {
     }))
 }
 
+fn user_templates(_s: &mut Session, _p: &Value) -> Result<Value> {
+    let dir = crate::user_templates::ensure_folder().map_err(|e| EngineError::Other(format!("Couldn't make the templates folder: {e}")))?;
+    let list: Vec<Value> = crate::user_templates::list(&dir)
+        .into_iter()
+        .map(|t| json!({"name": t.name, "path": t.path.to_string_lossy(), "modified": t.modified}))
+        .collect();
+    Ok(json!({"folder": dir.to_string_lossy(), "templates": list}))
+}
+
+/// A new untitled presentation copied from the template file at `path`.
+#[cfg(not(target_arch = "wasm32"))]
+fn new_from_file(s: &mut Session, path: &str) -> Result<Value> {
+    let f = read_presentation_file(path)?;
+    let slides = f.doc.slides.len();
+    crate::fonts::install_embedded_fonts(&f.doc);
+    let missing_fonts = crate::fonts::missing_fonts(&f.doc);
+    let title = s.next_untitled();
+    let mut st = DocState::new(f.doc, None, title);
+    st.missing_fonts = missing_fonts;
+    let i = s.add_document(st);
+    report_damage(s, &f.damaged)?;
+    let name = std::path::Path::new(path).file_stem().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
+    Ok(json!({"document": i, "slides": slides, "template": name}))
+}
+
+#[cfg(target_arch = "wasm32")]
+fn new_from_file(_s: &mut Session, _path: &str) -> Result<Value> {
+    Err(EngineError::Other("template files can't be read in the browser".into()))
+}
+
 fn new(s: &mut Session, p: &Value) -> Result<Value> {
+    if let Some(path) = str_param(p, "file").filter(|f| !f.is_empty()) {
+        if p.get("template").is_some() || p.get("theme").is_some() {
+            return Err(bad("file.new", "pass `file`, `template` or `theme`, not more than one"));
+        }
+        return new_from_file(s, path);
+    }
     let template = str_param(p, "template").filter(|t| !t.is_empty());
     let theme_name = str_param(p, "theme").filter(|t| !t.is_empty());
     if template.is_some() && theme_name.is_some() {
@@ -108,13 +191,14 @@ fn new(s: &mut Session, p: &Value) -> Result<Value> {
     if template.is_some() && bool_or(p, "blank", false) {
         return Err(bad("file.new", "a template is not a blank presentation"));
     }
-    let size = slide_size(p);
+    let size = if p.get("size").is_some() { slide_size(p) } else { default_size(s) };
     let (doc, template_name) = if let Some(name) = template {
         let doc = crate::templates::build(name, size)?;
         let chosen = crate::templates::find(name).map(|t| t.name);
         (doc, chosen)
     } else {
-        let theme = theme_name.and_then(theme_named).unwrap_or_default();
+        let preferred = Some(s.prefs.default_theme.as_str()).filter(|n| !n.is_empty());
+        let theme = theme_name.or(preferred).and_then(theme_named).unwrap_or_default();
         (defaults::blank_presentation(size, theme, !bool_or(p, "blank", false)), None)
     };
     let slides = doc.slides.len();

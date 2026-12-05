@@ -51,6 +51,10 @@ pub enum ViewMode {
 #[serde(default, rename_all = "camelCase")]
 pub struct UiState {
     pub brightness: theme::Brightness,
+    /// The Sedge palette the chrome is drawn in (`sedge`, `birch`, … see [`theme::SEDGE_THEMES`]).
+    pub palette: String,
+    /// The first-run Setup window has been shown.
+    pub setup_done: bool,
     pub tab: String,
     pub ribbon_collapsed: bool,
     pub view: ViewMode,
@@ -100,6 +104,8 @@ impl Default for UiState {
     fn default() -> Self {
         UiState {
             brightness: theme::Brightness::Light,
+            palette: "sedge".into(),
+            setup_done: false,
             tab: "Home".into(),
             ribbon_collapsed: false,
             view: ViewMode::Normal,
@@ -148,6 +154,7 @@ impl UiState {
         self.notes_height = within(self.notes_height, 0.0, 2000.0, d.notes_height);
         self.thumbs_width = within(self.thumbs_width, 60.0, 1000.0, d.thumbs_width);
         self.pane_width = within(self.pane_width, 240.0, 520.0, d.pane_width);
+        self.palette = theme::palette_id(&self.palette).to_string();
         let short = |s: &String| s.len() <= 64;
         if !short(&self.tab) {
             self.tab = d.tab;

@@ -18,6 +18,7 @@ impl SlideApp {
             return false;
         }
         if self.restyle {
+            theme::set_palette(&self.ui.palette);
             theme::apply(ctx, &theme::Tokens::for_brightness(self.ui.brightness));
             self.restyle = false;
         }

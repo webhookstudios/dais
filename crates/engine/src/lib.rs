@@ -28,6 +28,7 @@ pub mod spell;
 pub mod templates;
 pub mod thesaurus;
 pub mod tools;
+pub mod user_templates;
 
 use std::sync::Arc;
 
@@ -361,6 +362,10 @@ pub struct Prefs {
     /// The unit the rulers, the Format pane and the size dialogs show (Preferences); the deck
     /// itself always stores points.
     pub units: deckcraft_geom::Unit,
+    /// The design a blank new presentation starts in (a built-in theme name; empty = the first).
+    pub default_theme: String,
+    /// The slide shape of a new presentation: `widescreen` (16:9) or `standard` (4:3).
+    pub default_size: String,
 }
 
 impl Default for Prefs {
@@ -385,6 +390,8 @@ impl Default for Prefs {
             undo_limit: 500,
             recovery_minutes: 1.0,
             units: deckcraft_geom::Unit::Inches,
+            default_theme: String::new(),
+            default_size: "widescreen".into(),
         }
     }
 }
@@ -402,6 +409,12 @@ impl Prefs {
         self.duplicate_offset = within(self.duplicate_offset, -1000.0, 1000.0, d.duplicate_offset);
         self.undo_limit = self.undo_limit.min(MAX_UNDO_LIMIT);
         self.recovery_minutes = within(self.recovery_minutes, 0.1, 24.0 * 60.0, d.recovery_minutes);
+        if self.default_theme.chars().count() > 128 {
+            self.default_theme.clear();
+        }
+        if self.default_size != "standard" {
+            self.default_size = d.default_size;
+        }
         if self.author.chars().count() > 256 {
             self.author = self.author.chars().take(256).collect();
         }

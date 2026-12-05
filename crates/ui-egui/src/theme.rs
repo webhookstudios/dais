@@ -1,4 +1,5 @@
-//! Design tokens (light, PowerPoint-like; and dark) and fonts for the UI.
+//! Design tokens (the 12 Sedge palettes, each light and dark) and fonts for the UI: Public Sans
+//! for the interface, Young Serif for display headings.
 
 use egui::{Color32, CornerRadius, FontData, FontDefinitions, FontFamily, Stroke, Visuals};
 use serde::{Deserialize, Serialize};
@@ -32,7 +33,7 @@ pub struct Tokens {
     pub hover: Color32,
     pub pressed: Color32,
     pub selected: Color32,
-    /// DeckCraft's accent (tabs underline, selected thumbnail, primary buttons).
+    /// Dais's accent (tabs underline, selected thumbnail, primary buttons).
     pub accent: Color32,
     pub accent_text: Color32,
     pub contextual: Color32,
@@ -52,69 +53,150 @@ pub struct Tokens {
     pub shadow: Color32,
 }
 
-impl Tokens {
-    pub fn light() -> Self {
-        Tokens {
-            dark: false,
-            chrome: Color32::from_rgb(0xF5, 0xF5, 0xF5),
-            card: Color32::WHITE,
-            card_border: Color32::from_rgb(0xE3, 0xE3, 0xE3),
-            text_field: Color32::from_rgb(0xEB, 0xEB, 0xEB),
-            canvas: Color32::from_rgb(0xF0, 0xF0, 0xF0),
-            text: Color32::from_rgb(0x24, 0x24, 0x24),
-            text_dim: Color32::from_rgb(0x5C, 0x5C, 0x5C),
-            text_faint: Color32::from_rgb(0x99, 0x99, 0x99),
-            border: Color32::from_rgb(0xD6, 0xD6, 0xD6),
-            separator: Color32::from_rgb(0xE1, 0xE1, 0xE1),
-            hover: Color32::from_rgb(0xEB, 0xEB, 0xEB),
-            pressed: Color32::from_rgb(0xDE, 0xDE, 0xDE),
-            selected: Color32::from_rgb(0xE6, 0xE6, 0xE6),
-            accent: Color32::from_rgb(0xD9, 0x5A, 0x1A),
-            accent_text: Color32::WHITE,
-            contextual: Color32::from_rgb(0xC2, 0x4E, 0x14),
-            selection: Color32::from_rgb(0x7A, 0x7A, 0x7A),
-            handle_fill: Color32::WHITE,
-            handle_stroke: Color32::from_rgb(0x6E, 0x6E, 0x6E),
-            guide: Color32::from_rgb(0xE8, 0x5D, 0x2A),
-            caret: Color32::BLACK,
-            text_selection: Color32::from_rgba_unmultiplied(0x5A, 0x8F, 0xE0, 90),
-            field_bg: Color32::WHITE,
-            control: Color32::from_rgb(0xD6, 0xD6, 0xD6),
-            control_hover: Color32::from_rgb(0xC8, 0xC8, 0xC8),
-            control_pressed: Color32::from_rgb(0xBC, 0xBC, 0xBC),
-            shadow: Color32::from_black_alpha(28),
+/// The 12 Sedge family palettes: `(id, label, embedded JSON)`. Ids are saved in `ui.json`.
+pub const SEDGE_THEMES: &[(&str, &str, &[u8])] = &[
+    ("sedge", "Sedge", include_bytes!("../../../assets/themes/sedge.json")),
+    ("birch", "Birch", include_bytes!("../../../assets/themes/birch.json")),
+    ("blossom", "Blossom", include_bytes!("../../../assets/themes/blossom.json")),
+    ("driftwood", "Driftwood", include_bytes!("../../../assets/themes/driftwood.json")),
+    ("dusk", "Dusk", include_bytes!("../../../assets/themes/dusk.json")),
+    ("ember", "Ember", include_bytes!("../../../assets/themes/ember.json")),
+    ("lantern", "Lantern", include_bytes!("../../../assets/themes/lantern.json")),
+    ("meadow", "Meadow", include_bytes!("../../../assets/themes/meadow.json")),
+    ("midnight", "Midnight", include_bytes!("../../../assets/themes/midnight.json")),
+    ("moss", "Moss", include_bytes!("../../../assets/themes/moss.json")),
+    ("sky", "Sky", include_bytes!("../../../assets/themes/sky.json")),
+    ("slate", "Slate", include_bytes!("../../../assets/themes/slate.json")),
+];
+
+/// One mode (light or dark) of a Sedge palette file; missing keys fall back to Sedge.
+#[derive(Clone, Copy, Debug, Default)]
+struct ModeColors {
+    chrome: Option<Color32>,
+    panel: Option<Color32>,
+    canvas: Option<Color32>,
+    sunken: Option<Color32>,
+    border: Option<Color32>,
+    divider: Option<Color32>,
+    text: Option<Color32>,
+    text_muted: Option<Color32>,
+    accent: Option<Color32>,
+    on_accent: Option<Color32>,
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+struct Palette {
+    light: ModeColors,
+    dark: ModeColors,
+}
+
+fn hex(s: &str) -> Option<Color32> {
+    let s = s.trim().trim_start_matches('#');
+    let byte = |i: usize| u8::from_str_radix(s.get(i..i + 2)?, 16).ok();
+    Some(Color32::from_rgb(byte(0)?, byte(2)?, byte(4)?))
+}
+
+fn parse_palette(bytes: &[u8]) -> Option<Palette> {
+    let v: serde_json::Value = serde_json::from_slice(bytes).ok()?;
+    let mode = |key: &str| {
+        let Some(o) = v.get(key).and_then(serde_json::Value::as_object) else { return ModeColors::default() };
+        let c = |k: &str| o.get(k).and_then(serde_json::Value::as_str).and_then(hex);
+        ModeColors {
+            chrome: c("surface.chrome"),
+            panel: c("surface.panel"),
+            canvas: c("surface.canvas"),
+            sunken: c("surface.sunken"),
+            border: c("line.border"),
+            divider: c("line.divider"),
+            text: c("text.normal"),
+            text_muted: c("text.muted"),
+            accent: c("accent.solid"),
+            on_accent: c("text.on_accent"),
         }
+    };
+    Some(Palette { light: mode("light"), dark: mode("dark") })
+}
+
+static PALETTES: std::sync::LazyLock<std::collections::HashMap<&'static str, Palette>> =
+    std::sync::LazyLock::new(|| SEDGE_THEMES.iter().filter_map(|(id, _, b)| Some((*id, parse_palette(b)?))).collect());
+
+/// `SEDGE_THEME_FILE=<palette.json>` replaces the chosen palette (colour work without rebuilding).
+static ENV_PALETTE: std::sync::LazyLock<Option<Palette>> =
+    std::sync::LazyLock::new(|| parse_palette(&std::fs::read(std::env::var_os("SEDGE_THEME_FILE")?).ok()?));
+
+/// The palette the chrome is drawn in (set by [`set_palette`]).
+static CURRENT: std::sync::RwLock<&'static str> = std::sync::RwLock::new("sedge");
+
+/// The canonical id for `id` (`sedge` when unknown).
+pub fn palette_id(id: &str) -> &'static str {
+    SEDGE_THEMES.iter().find(|(k, ..)| k.eq_ignore_ascii_case(id.trim())).map_or("sedge", |(k, ..)| *k)
+}
+
+/// Choose the palette every later [`Tokens`] is built from.
+pub fn set_palette(id: &str) {
+    if let Ok(mut c) = CURRENT.write() {
+        *c = palette_id(id);
     }
+}
+
+/// The palette in use.
+pub fn current_palette() -> &'static str {
+    CURRENT.read().map_or("sedge", |c| *c)
+}
+
+/// A palette's display name.
+pub fn palette_label(id: &str) -> &'static str {
+    SEDGE_THEMES.iter().find(|(k, ..)| *k == palette_id(id)).map_or("Sedge", |(_, l, _)| *l)
+}
+
+/// A palette's accent, for swatches.
+pub fn palette_swatch(id: &str, dark: bool) -> Color32 {
+    Tokens::for_palette(id, dark).accent
+}
+
+fn luminance(c: Color32) -> f32 {
+    let f = |v: u8| {
+        let v = f32::from(v) / 255.0;
+        if v <= 0.039_28 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+    };
+    0.2126 * f(c.r()) + 0.7152 * f(c.g()) + 0.0722 * f(c.b())
+}
+
+/// WCAG contrast ratio of two colours.
+pub fn contrast(a: Color32, b: Color32) -> f32 {
+    let (x, y) = (luminance(a), luminance(b));
+    (x.max(y) + 0.05) / (x.min(y) + 0.05)
+}
+
+/// `fg`, stepped towards `target` until it reads at `min` against every one of `bgs`.
+fn readable(fg: Color32, target: Color32, bgs: &[Color32], min: f32) -> Color32 {
+    (0..=20).map(|i| fg.lerp_to_gamma(target, i as f32 / 20.0)).find(|c| bgs.iter().all(|bg| contrast(*c, *bg) >= min)).unwrap_or(target)
+}
+
+impl Tokens {
+    /// Light chrome in the current Sedge palette.
+    pub fn light() -> Self {
+        Self::cached(false)
+    }
+    /// Dark chrome in the current Sedge palette.
     pub fn dark() -> Self {
-        Tokens {
-            dark: true,
-            chrome: Color32::from_rgb(0x26, 0x26, 0x26),
-            card: Color32::from_rgb(0x33, 0x33, 0x33),
-            card_border: Color32::from_rgb(0x44, 0x44, 0x44),
-            text_field: Color32::from_rgb(0x2A, 0x2A, 0x2A),
-            canvas: Color32::from_rgb(0x1E, 0x1E, 0x1E),
-            text: Color32::from_rgb(0xEE, 0xEE, 0xEE),
-            text_dim: Color32::from_rgb(0xBB, 0xBB, 0xBB),
-            text_faint: Color32::from_rgb(0x88, 0x88, 0x88),
-            border: Color32::from_rgb(0x4A, 0x4A, 0x4A),
-            separator: Color32::from_rgb(0x48, 0x48, 0x48),
-            hover: Color32::from_rgb(0x40, 0x40, 0x40),
-            pressed: Color32::from_rgb(0x4C, 0x4C, 0x4C),
-            selected: Color32::from_rgb(0x47, 0x47, 0x47),
-            accent: Color32::from_rgb(0xF2, 0x6B, 0x1D),
-            accent_text: Color32::WHITE,
-            contextual: Color32::from_rgb(0xF5, 0x8A, 0x4B),
-            selection: Color32::from_rgb(0xAA, 0xAA, 0xAA),
-            handle_fill: Color32::WHITE,
-            handle_stroke: Color32::from_rgb(0x6E, 0x6E, 0x6E),
-            guide: Color32::from_rgb(0xF2, 0x8A, 0x4B),
-            caret: Color32::BLACK,
-            text_selection: Color32::from_rgba_unmultiplied(0x5A, 0x8F, 0xE0, 90),
-            field_bg: Color32::from_rgb(0x2A, 0x2A, 0x2A),
-            control: Color32::from_rgb(0x2A, 0x2A, 0x2A),
-            control_hover: Color32::from_rgb(0x40, 0x40, 0x40),
-            control_pressed: Color32::from_rgb(0x4C, 0x4C, 0x4C),
-            shadow: Color32::from_black_alpha(90),
+        Self::cached(true)
+    }
+
+    /// [`Tokens::for_palette`] for the current palette, built once per palette and mode: the
+    /// chrome asks for its tokens many times a frame.
+    fn cached(dark: bool) -> Self {
+        static CACHE: std::sync::Mutex<[Option<(&'static str, Tokens)>; 2]> = std::sync::Mutex::new([None, None]);
+        let id = current_palette();
+        let Ok(mut cache) = CACHE.lock() else { return Self::for_palette(id, dark) };
+        let slot = &mut cache[usize::from(dark)];
+        match slot {
+            Some((k, t)) if *k == id => *t,
+            _ => {
+                let t = Self::for_palette(id, dark);
+                *slot = Some((id, t));
+                t
+            }
         }
     }
     pub fn for_brightness(b: Brightness) -> Self {
@@ -125,6 +207,62 @@ impl Tokens {
     }
     pub fn get(ctx: &egui::Context) -> Self {
         if ctx.global_style().visuals.dark_mode { Self::dark() } else { Self::light() }
+    }
+
+    /// The chrome in Sedge palette `id` (`SEDGE_THEME_FILE` overrides it).
+    pub fn for_palette(id: &str, dark: bool) -> Self {
+        let sedge = PALETTES.get("sedge").copied().unwrap_or_default();
+        let pal = (*ENV_PALETTE).or_else(|| PALETTES.get(palette_id(id)).copied()).unwrap_or(sedge);
+        let (m, d) = if dark { (pal.dark, sedge.dark) } else { (pal.light, sedge.light) };
+        let pick = |a: Option<Color32>, b: Option<Color32>, c: Color32| a.or(b).unwrap_or(c);
+        let chrome = pick(m.chrome, d.chrome, Color32::from_rgb(0xE5, 0xEA, 0xE2));
+        let panel = pick(m.panel, d.panel, Color32::from_rgb(0xF8, 0xF9, 0xF5));
+        let canvas = pick(m.canvas, d.canvas, Color32::from_rgb(0xD6, 0xDA, 0xD4));
+        let sunken = pick(m.sunken, d.sunken, panel);
+        let border = pick(m.border, d.border, Color32::from_rgb(0xC9, 0xD4, 0xCC));
+        let divider = pick(m.divider, d.divider, border);
+        let text = pick(m.text, d.text, Color32::from_rgb(0x1E, 0x2B, 0x26));
+        let accent = pick(m.accent, d.accent, Color32::from_rgb(0x24, 0x72, 0x68));
+        let on_accent = readable(pick(m.on_accent, d.on_accent, Color32::WHITE), if dark { Color32::BLACK } else { Color32::WHITE }, &[accent], 4.5);
+        let card = if dark { sunken } else { panel };
+        let surfaces = [chrome, card, panel];
+        let text_dim = readable(pick(m.text_muted, d.text_muted, text), text, &surfaces, 4.6);
+        let text_faint = readable(text_dim.lerp_to_gamma(card, 0.25), text, &surfaces, 3.0);
+        let mix = |a: Color32, b: Color32, t: f32| a.lerp_to_gamma(b, t);
+        let field = if dark { mix(panel, canvas, 0.45) } else { mix(panel, chrome, 0.55) };
+        // Unchecked boxes and slider rails have no outline: keep them a clear step from the
+        // card and the chrome (light mode darkens a step each on hover and press).
+        let control = if dark { mix(card, canvas, 0.55) } else { mix(chrome, text, 0.14) };
+        Tokens {
+            dark,
+            chrome,
+            card,
+            card_border: border,
+            text_field: field,
+            canvas,
+            text,
+            text_dim,
+            text_faint,
+            border,
+            separator: divider,
+            hover: mix(card, text, if dark { 0.08 } else { 0.06 }),
+            pressed: mix(card, text, if dark { 0.14 } else { 0.11 }),
+            selected: mix(card, accent, if dark { 0.30 } else { 0.18 }),
+            accent,
+            accent_text: on_accent,
+            contextual: mix(accent, text, 0.18),
+            selection: if dark { Color32::from_rgb(0xAA, 0xAA, 0xAA) } else { Color32::from_rgb(0x7A, 0x7A, 0x7A) },
+            handle_fill: Color32::WHITE,
+            handle_stroke: Color32::from_rgb(0x6E, 0x6E, 0x6E),
+            guide: if dark { mix(accent, Color32::WHITE, 0.25) } else { accent },
+            caret: Color32::BLACK,
+            text_selection: Color32::from_rgba_unmultiplied(accent.r(), accent.g(), accent.b(), 90),
+            field_bg: if dark { field } else { mix(panel, Color32::WHITE, 0.6) },
+            control,
+            control_hover: if dark { mix(control, text, 0.10) } else { mix(control, text, 0.08) },
+            control_pressed: if dark { mix(control, text, 0.18) } else { mix(control, text, 0.16) },
+            shadow: Color32::from_black_alpha(if dark { 90 } else { 28 }),
+        }
     }
 }
 
@@ -137,14 +275,14 @@ pub fn apply(ctx: &egui::Context, t: &Tokens) {
     v.text_edit_bg_color = Some(t.text_field);
     v.faint_bg_color = t.hover;
     v.window_stroke = Stroke::new(1.0, t.card_border);
-    v.window_corner_radius = CornerRadius::same(10);
-    v.menu_corner_radius = CornerRadius::same(8);
+    v.window_corner_radius = CornerRadius::same(12);
+    v.menu_corner_radius = CornerRadius::same(10);
     v.selection.bg_fill = t.accent.gamma_multiply(0.85);
     v.selection.stroke = Stroke::new(1.0, t.accent_text);
     v.hyperlink_color = t.accent;
     v.override_text_color = Some(t.text);
     for w in [&mut v.widgets.noninteractive, &mut v.widgets.inactive, &mut v.widgets.hovered, &mut v.widgets.active, &mut v.widgets.open] {
-        w.corner_radius = CornerRadius::same(5);
+        w.corner_radius = CornerRadius::same(6);
     }
     v.widgets.noninteractive.bg_stroke = Stroke::new(1.0, t.separator);
     v.widgets.inactive.weak_bg_fill = Color32::TRANSPARENT;
@@ -170,7 +308,7 @@ pub fn apply(ctx: &egui::Context, t: &Tokens) {
     });
 }
 
-/// UI fonts: Inter (from craft-fonts) when embedded, a Japanese UI face for CJK, then egui's.
+/// UI fonts: Public Sans (bundled), then Inter (from craft-fonts) when embedded, a Japanese UI face for CJK, then egui's.
 pub fn install_fonts(ctx: &egui::Context) {
     install_fonts_with(ctx, &[]);
 }
@@ -204,16 +342,28 @@ pub fn font_definitions(extra: &[std::sync::Arc<deckcraft_fonts::FontFace>]) -> 
         defs.font_data.insert(name.clone(), std::sync::Arc::new(FontData::from_static(f.bytes)));
         names.push((f.family, f.style, name));
     }
-    let regular: Vec<String> = names.iter().filter(|(fam, st, _)| !(*fam == "Inter" && *st != "Regular")).map(|(_, _, n)| n.clone()).collect();
+    // The Sedge faces: Public Sans for the interface, Young Serif for display headings.
+    for (name, bytes) in SEDGE_FONTS {
+        defs.font_data.insert((*name).to_owned(), std::sync::Arc::new(FontData::from_static(bytes)));
+    }
+    let mut regular: Vec<String> = vec!["PublicSans".into()];
+    regular.extend(names.iter().filter(|(fam, st, _)| !(*fam == "Inter" && *st != "Regular")).map(|(_, _, n)| n.clone()));
     if let Some(list) = defs.families.get_mut(&FontFamily::Proportional) {
         for (k, n) in regular.iter().enumerate() {
             list.insert(k, n.clone());
         }
     }
     // A bold family for headings and selected tabs.
-    let mut bold: Vec<String> = names.iter().filter(|(fam, st, _)| *fam == "Inter" && *st == "SemiBold").map(|(_, _, n)| n.clone()).collect();
+    let mut bold: Vec<String> = vec!["PublicSans-SemiBold".into()];
+    bold.extend(names.iter().filter(|(fam, st, _)| *fam == "Inter" && *st == "SemiBold").map(|(_, _, n)| n.clone()));
     bold.extend(defs.families.get(&FontFamily::Proportional).cloned().unwrap_or_default());
-    defs.families.insert(FontFamily::Name("bold".into()), bold);
+    defs.families.insert(FontFamily::Name("bold".into()), bold.clone());
+    let mut medium: Vec<String> = vec!["PublicSans-Medium".into()];
+    medium.extend(defs.families.get(&FontFamily::Proportional).cloned().unwrap_or_default());
+    defs.families.insert(FontFamily::Name("medium".into()), medium);
+    let mut display: Vec<String> = vec!["YoungSerif".into()];
+    display.extend(bold);
+    defs.families.insert(FontFamily::Name("display".into()), display);
     // Hack is already bundled for Monospace and covers the interface's arrows and triangles.
     // Keep it after every proportional face so ordinary text metrics stay unchanged.
     if defs.font_data.contains_key("Hack") {
@@ -251,6 +401,24 @@ pub fn add_fallback_faces(defs: &mut FontDefinitions, faces: &[std::sync::Arc<de
             list.push(name.clone());
         }
     }
+}
+
+/// The bundled Sedge interface faces (SIL Open Font License 1.1; see `assets/fonts`).
+const SEDGE_FONTS: &[(&str, &[u8])] = &[
+    ("PublicSans", include_bytes!("../../../assets/fonts/PublicSans-Regular.ttf")),
+    ("PublicSans-Medium", include_bytes!("../../../assets/fonts/PublicSans-Medium.ttf")),
+    ("PublicSans-SemiBold", include_bytes!("../../../assets/fonts/PublicSans-SemiBold.ttf")),
+    ("YoungSerif", include_bytes!("../../../assets/fonts/YoungSerif-Regular.ttf")),
+];
+
+/// Young Serif, for the start screen's title and other display headings.
+pub fn display(size: f32) -> egui::FontId {
+    egui::FontId::new(size, FontFamily::Name("display".into()))
+}
+
+/// Public Sans Medium.
+pub fn medium(size: f32) -> egui::FontId {
+    egui::FontId::new(size, FontFamily::Name("medium".into()))
 }
 
 pub fn bold(size: f32) -> egui::FontId {

@@ -50,6 +50,7 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
                 "smartart" => "Text Pane",
                 "thesaurus" => "Thesaurus",
                 "revisions" => "Revisions",
+                "templates" => "Templates",
                 _ => "Pane",
             };
             ui.horizontal(|ui| {
@@ -76,6 +77,7 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
                 "smartart" => smartart(app, ui),
                 "thesaurus" => thesaurus(app, ui),
                 "revisions" => revisions(app, ui),
+                "templates" => crate::sedge::templates::pane(app, ui),
                 _ => {}
             });
         });

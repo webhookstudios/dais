@@ -159,6 +159,12 @@ impl SlideApp {
                 self.ui.brightness = if on { theme::Brightness::Dark } else { theme::Brightness::Light };
                 self.restyle = true;
             }
+            "view.palette" => {
+                let id = p.get("palette").or_else(|| p.get("id")).and_then(Value::as_str).ok_or("missing `palette`")?;
+                self.ui.palette = theme::palette_id(id).to_string();
+                self.restyle = true;
+                return Ok(json!({"palette": self.ui.palette}));
+            }
             "view.grayscale" => self.ui.grayscale = self.flag(p, self.ui.grayscale),
             "view.newWindow" => return doc_window::command(self, p),
             "show.start" => {

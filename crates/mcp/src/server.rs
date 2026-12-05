@@ -34,8 +34,8 @@ the selected text or shapes; shape.fill, shape.line and the other shape commands
 those shapes, else on the selected ones. Save with save_presentation (.deckcraft or .pptx).";
 
 /// Resource URIs.
-pub const DOC_URI: &str = "deckcraft://document";
-pub const COMMANDS_URI: &str = "deckcraft://commands";
+pub const DOC_URI: &str = "dais://document";
+pub const COMMANDS_URI: &str = "dais://commands";
 
 /// An MCP server bound to one backend.
 pub struct Server {
@@ -161,12 +161,12 @@ impl Server {
                 Ok(json!({
                     "protocolVersion": version,
                     "capabilities": {"tools": {}, "resources": {}},
-                    "serverInfo": {"name": "dais", "title": "Dais", "version": env!("CARGO_PKG_VERSION"), "websiteUrl": deckcraft_engine::links::APP_PAGE},
+                    "serverInfo": {"name": "dais", "title": "Dais", "version": env!("CARGO_PKG_VERSION"), "websiteUrl": dais_engine::links::APP_PAGE},
                     "instructions": format!(
                         "{INSTRUCTIONS} Backend: {}. Links: {} (app page), {} (source). The `app.links` command returns these links.",
                         self.backend.describe(),
-                        deckcraft_engine::links::APP_PAGE,
-                        deckcraft_engine::links::GITHUB
+                        dais_engine::links::APP_PAGE,
+                        dais_engine::links::GITHUB
                     ),
                 }))
             }

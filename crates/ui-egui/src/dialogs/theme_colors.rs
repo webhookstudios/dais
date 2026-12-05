@@ -20,7 +20,7 @@ fn theme_color_row(ui: &mut Ui, d: &mut Dialog, slot: SchemeSlot) {
     let mut v = d.get(key, "000000");
     ui.horizontal(|ui| {
         ui.add_sized(vec2(188.0, 18.0), egui::Label::new(slot.label()));
-        let fill = deckcraft_color::Rgba::from_hex(&v).map(theme::to_color32).unwrap_or_else(|| Color32::from_gray(200));
+        let fill = dais_color::Rgba::from_hex(&v).map(theme::to_color32).unwrap_or_else(|| Color32::from_gray(200));
         let (rect, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
         ui.painter().rect(rect, CornerRadius::same(2), fill, Stroke::new(1.0, Tokens::get(ui.ctx()).border), egui::StrokeKind::Inside);
         let resp = ui.add(egui::TextEdit::singleline(&mut v).desired_width(84.0).id_salt(("theme-hex", key)));
@@ -42,7 +42,7 @@ fn theme_color_payload(d: &mut Dialog) -> Result<Value, String> {
     let mut colors = serde_json::Map::new();
     for slot in SchemeSlot::THEME {
         let raw = d.get(slot.xml_name(), "");
-        let Some(rgb) = deckcraft_color::Rgba::from_hex(raw.trim()) else {
+        let Some(rgb) = dais_color::Rgba::from_hex(raw.trim()) else {
             return Err(format!("{} needs a colour like #RRGGBB.", slot.label()));
         };
         colors.insert(slot.xml_name().into(), Value::String(format!("#{}", rgb.hex())));

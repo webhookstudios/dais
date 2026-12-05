@@ -1,4 +1,4 @@
-//! DeckCraft's egui frontend: a PowerPoint-style UI over `deckcraft-engine`.
+//! DeckCraft's egui frontend: a PowerPoint-style UI over `dais-engine`.
 //!
 //! The UI is thin: every action goes through [`SlideApp::run`], which handles UI commands
 //! (views, panes, zoom) here and sends everything else to the engine. The ribbon, menus,
@@ -44,8 +44,8 @@ pub mod widgets;
 use std::collections::HashMap;
 use std::sync::mpsc::Receiver;
 
-use deckcraft_engine::{Mods, Session, Target, UiRequest};
-use deckcraft_model::{LayoutId, MasterId, SlideId};
+use dais_engine::{Mods, Session, Target, UiRequest};
+use dais_model::{LayoutId, MasterId, SlideId};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -119,6 +119,7 @@ pub const UI_COMMANDS: &[(&str, &str, Option<&str>, &str)] = &[
     ("view.tab", "Ribbon Tab", None, "{tab}"),
     ("view.collapseRibbon", "Collapse the Ribbon", Some("Cmd+F1"), "{}"),
     ("view.dark", "Dark Mode", None, "{on?: bool}"),
+    ("view.palette", "Interface Theme", None, "{palette: sedge|birch|blossom|driftwood|dusk|ember|lantern|meadow|midnight|moss|sky|slate}"),
     ("view.grayscale", "Grayscale", None, "{on?: bool}"),
     ("view.newWindow", "New Window", None, "{on?: bool, slide?: index, delta?: int}"),
     ("show.start", "Slide Show", Some("F5"), "{from?: index, custom?: name}"),
@@ -140,7 +141,7 @@ pub const UI_COMMANDS: &[(&str, &str, Option<&str>, &str)] = &[
         Some("Cmd+P"),
         "{layout?, perPage?, slides?, includeHidden?, frame?, paper?: letter|a4|legal|a3, orientation?: portrait|landscape}",
     ),
-    ("app.about", "About DeckCraft", None, "{}"),
+    ("app.about", "About Dais", None, "{}"),
     ("app.checkUpdates", "Check for Updates…", None, "{}"),
     ("app.palette", "Command Palette", Some("Cmd+Shift+P"), "{}"),
     ("app.preferences", "Preferences…", Some("Cmd+,"), "{}"),
@@ -180,7 +181,7 @@ struct AnimPreview {
     /// Where on the play-everything clock playback began (Play From the selected effect).
     from: f64,
     elapsed: f64,
-    timeline: deckcraft_anim::Timeline,
+    timeline: dais_anim::Timeline,
 }
 
 /// The app state a queued synthetic control-channel input is meant for.
@@ -323,7 +324,7 @@ pub struct SlideApp {
     /// Selection pane: folded groups, renaming, drag and drop.
     pub selpane: selpane::State,
     /// Arrange ▸ Align: Align to Slide (`true`) or Align Selected Objects, ticked for that selection.
-    pub(crate) align_to: Option<(Vec<deckcraft_model::ShapeId>, bool)>,
+    pub(crate) align_to: Option<(Vec<dais_model::ShapeId>, bool)>,
     /// View › New Window: a second window on one presentation. `None` when it is closed.
     pub doc_window: Option<doc_window::DocWindow>,
     /// Slide Sorter: folded sections, inline rename, dragging a whole section.

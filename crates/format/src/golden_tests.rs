@@ -2,19 +2,19 @@
 //! the format code as it was before the package layer moved to `craft-deckcraft-format`
 //! (storytold/craft-libs). A save of the same deck must give the same bytes, and a load must give
 //! the same presentation and the same damage report.
-//! `DECKCRAFT_BLESS_GOLDEN=1` rewrites them. Only do that for a deliberate format change.
+//! `DAIS_BLESS_GOLDEN=1` rewrites them. Only do that for a deliberate format change.
 
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use deckcraft_model::chart::{Chart, ChartPart, ChartType};
-use deckcraft_model::text::TextBody;
-use deckcraft_model::{MediaId, MediaItem, Presentation, Shape, ShapeId, ShapeKind, Xfrm, defaults};
+use dais_model::chart::{Chart, ChartPart, ChartType};
+use dais_model::text::TextBody;
+use dais_model::{MediaId, MediaItem, Presentation, Shape, ShapeId, ShapeKind, Xfrm, defaults};
 
 use super::{load_checked, save_as};
 
 /// A fixed generator, so the golden bytes don't change with the app's version.
-const GENERATOR: &str = "DeckCraft golden";
+const GENERATOR: &str = "Dais golden";
 
 fn golden(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests").join("golden").join(name)
@@ -81,7 +81,7 @@ fn loaded_json(bytes: &[u8], with_model: bool) -> String {
 
 fn check(name: &str, actual: &[u8]) {
     let path = golden(name);
-    if std::env::var_os("DECKCRAFT_BLESS_GOLDEN").is_some() {
+    if std::env::var_os("DAIS_BLESS_GOLDEN").is_some() {
         std::fs::write(&path, actual).unwrap_or_else(|e| panic!("{}: {e}", path.display()));
         return;
     }

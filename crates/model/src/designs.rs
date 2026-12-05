@@ -6,7 +6,7 @@
 //! and scaled to the slide. Art shapes are named `Design art …` and marked decorative, so screen
 //! readers skip them and re-applying a design replaces them.
 
-use deckcraft_color::{ColorTransform, SchemeSlot};
+use dais_color::{ColorTransform, SchemeSlot};
 
 use crate::style::{ColorRef, Fill, Gradient, GradientShape, GradientStop, Line};
 use crate::{Background, Geom, LayoutType, Master, Shape, ShapeId, Size, Xfrm};
@@ -25,9 +25,7 @@ impl Ink {
     fn color(self) -> ColorRef {
         match self {
             Ink::Slot(s, a) => ColorRef::scheme(s).with(ColorTransform::Alpha(a * 1000)),
-            Ink::Hex(h, a) => {
-                ColorRef::rgb(deckcraft_color::Rgba::from_hex(h).unwrap_or(deckcraft_color::Rgba::BLACK)).with(ColorTransform::Alpha(a * 1000))
-            }
+            Ink::Hex(h, a) => ColorRef::rgb(dais_color::Rgba::from_hex(h).unwrap_or(dais_color::Rgba::BLACK)).with(ColorTransform::Alpha(a * 1000)),
         }
     }
 }

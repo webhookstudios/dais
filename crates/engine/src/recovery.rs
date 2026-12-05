@@ -26,12 +26,12 @@ use crate::{DocState, EngineError, Result, Session};
 pub fn default_dir() -> Option<PathBuf> {
     let home = std::env::var_os("HOME").map(PathBuf::from);
     if cfg!(target_os = "macos") {
-        return home.map(|h| h.join("Library/Application Support/DeckCraft/Recovery"));
+        return home.map(|h| h.join("Library/Application Support/Dais/Recovery"));
     }
     if cfg!(target_os = "windows") {
-        return std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("DeckCraft").join("Recovery"));
+        return std::env::var_os("APPDATA").map(|a| PathBuf::from(a).join("Dais").join("Recovery"));
     }
-    std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).or_else(|| home.map(|h| h.join(".local/share"))).map(|d| d.join("deckcraft/recovery"))
+    std::env::var_os("XDG_DATA_HOME").map(PathBuf::from).or_else(|| home.map(|h| h.join(".local/share"))).map(|d| d.join("dais/recovery"))
 }
 
 /// Uids and instance ids stay below 2^53 so they survive JSON numbers read as `f64`.
@@ -149,7 +149,7 @@ pub fn save(s: &Session, dir: &Path) -> Result<usize> {
             continue;
         }
         let (doc, meta) = files(dir, d.uid);
-        let bytes = deckcraft_format::save(&d.doc).map_err(|e| EngineError::Other(e.to_string()))?;
+        let bytes = dais_format::save(&d.doc).map_err(|e| EngineError::Other(e.to_string()))?;
         write_atomic(&doc, &bytes)?;
         let m = json!({"path": d.path, "title": d.title(), "saved": now_secs(), "owner": instance_id()});
         write_atomic(&meta, m.to_string().as_bytes())?;
@@ -208,8 +208,8 @@ pub fn open(s: &mut Session, dir: &Path) -> Result<Vec<usize>> {
         }
         let (doc, meta_path) = files(dir, uid);
         let Some(bytes) = read_regular(&doc, MAX_ENTRY_BYTES) else { continue };
-        let Ok(mut d) = deckcraft_format::load(&bytes) else { continue };
-        deckcraft_format::repair(&mut d);
+        let Ok(mut d) = dais_format::load(&bytes) else { continue };
+        dais_format::repair(&mut d);
         let path = meta.get("path").and_then(Value::as_str).map(str::to_string);
         let title = meta.get("title").and_then(Value::as_str).filter(|t| !t.is_empty()).unwrap_or("Presentation").to_string();
         // Take the entry over (so another instance starting now leaves it alone), keeping its
@@ -321,7 +321,7 @@ mod tests {
         let mut o = Session::new();
         o.execute("file.new", &json!({})).unwrap();
         o.execute("slide.new", &json!({"layout": "blank"})).unwrap();
-        let bytes = deckcraft_format::save(&o.doc().unwrap().doc).unwrap();
+        let bytes = dais_format::save(&o.doc().unwrap().doc).unwrap();
         let uid = other + 5;
         let (d, m) = files(&dir, uid);
         std::fs::write(&d, bytes).unwrap();

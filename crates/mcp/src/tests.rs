@@ -252,7 +252,7 @@ fn export_tool_lists_pdf_and_its_options() {
         assert!(props.get(p).is_some(), "{p}: {export}");
     }
     // What the schema describes is accepted.
-    let dir = std::env::temp_dir().join(format!("deckcraft-mcp-export-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("dais-mcp-export-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     tool(&mut s, "new_presentation", json!({}));
     for layout in ["slides", "notes", "handouts"] {
@@ -271,7 +271,7 @@ fn export_tool_lists_pdf_and_its_options() {
 fn export_rejects_unknown_format() {
     let mut s = Server::new(Box::new(Headless::new()));
     tool(&mut s, "new_presentation", json!({"theme": "Boardroom"}));
-    let path = std::env::temp_dir().join(format!("deckcraft-mcp-unknown-format-{}.docx", std::process::id()));
+    let path = std::env::temp_dir().join(format!("dais-mcp-unknown-format-{}.docx", std::process::id()));
     let _ = std::fs::remove_file(&path);
     let r = call(&mut s, 1, "tools/call", json!({"name": "export", "arguments": {"path": path.to_str().unwrap(), "format": "docx"}}));
     assert_eq!(r["result"]["isError"], true, "{r}");
@@ -292,7 +292,7 @@ fn export_tool_lists_gif_and_its_options() {
         assert!(props.get(p).is_some(), "{p}: {export}");
     }
     // What the schema describes is accepted, and bad values are tool errors, not crashes.
-    let dir = std::env::temp_dir().join(format!("deckcraft-mcp-gif-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("dais-mcp-gif-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     tool(&mut s, "new_presentation", json!({}));
     for width in [json!("small"), json!(200)] {

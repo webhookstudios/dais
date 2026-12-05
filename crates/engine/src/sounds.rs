@@ -98,7 +98,7 @@ mod tests {
         for (id, _) in BUILTIN {
             let bytes = builtin(id).unwrap_or_default();
             assert!(bytes.len() > 44, "{id}");
-            let info = deckcraft_media::probe(&std::sync::Arc::new(bytes)).expect(id);
+            let info = dais_media::probe(&std::sync::Arc::new(bytes)).expect(id);
             assert!(info.audio.is_some() && info.playable(), "{id}");
             assert!(info.duration() > 0.01 && info.duration() < 2.0, "{id}: {}", info.duration());
         }

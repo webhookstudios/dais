@@ -24,8 +24,8 @@ pub mod words;
 
 use std::sync::Arc;
 
-pub use deckcraft_color::{ColorScheme, ColorTransform, Rgba, SchemeSlot};
-pub use deckcraft_geom::{Rect, Size, Xfrm};
+pub use dais_color::{ColorScheme, ColorTransform, Rgba, SchemeSlot};
+pub use dais_geom::{Rect, Size, Xfrm};
 use serde::{Deserialize, Serialize};
 
 pub use anim::{AnimClass, AnimStart, Animation, Transition};
@@ -214,13 +214,13 @@ pub struct CustomPath {
     pub h: f64,
     /// `M x y`, `L x y`, `C x1 y1 x2 y2 x y`, `Q x1 y1 x y`, `Z`.
     pub d: String,
-    pub fill: deckcraft_geom::preset::FillMode,
+    pub fill: dais_geom::preset::FillMode,
     pub stroke: bool,
 }
 
 impl Default for CustomPath {
     fn default() -> Self {
-        CustomPath { w: 0.0, h: 0.0, d: String::new(), fill: deckcraft_geom::preset::FillMode::Norm, stroke: true }
+        CustomPath { w: 0.0, h: 0.0, d: String::new(), fill: dais_geom::preset::FillMode::Norm, stroke: true }
     }
 }
 
@@ -470,7 +470,7 @@ impl Shape {
     }
     /// Is this a line-like shape (no area)?
     pub fn is_line(&self) -> bool {
-        matches!(self.kind, ShapeKind::Connector { .. }) || self.geom.preset_name().is_some_and(deckcraft_geom::preset::is_line_like)
+        matches!(self.kind, ShapeKind::Connector { .. }) || self.geom.preset_name().is_some_and(dais_geom::preset::is_line_like)
     }
     pub fn kind_name(&self) -> &'static str {
         match &self.kind {
@@ -978,7 +978,7 @@ pub struct KeptPart {
 #[serde(default, rename_all = "camelCase")]
 pub struct Presentation {
     /// Slide size in points (default 16:9, 960 × 540). Read leniently: a missing, null or
-    /// non-numeric side becomes NaN for `deckcraft_format::repair` to replace, instead of the
+    /// non-numeric side becomes NaN for `dais_format::repair` to replace, instead of the
     /// whole file failing to open.
     #[serde(deserialize_with = "lenient_size")]
     pub slide_size: Size,

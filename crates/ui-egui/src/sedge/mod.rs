@@ -38,3 +38,67 @@ pub fn windows(app: &mut crate::SlideApp, ctx: &egui::Context) {
     help::window(app, ctx);
     setup::window(app, ctx);
 }
+
+#[cfg(test)]
+mod tests {
+    #![allow(clippy::unwrap_used, clippy::expect_used)]
+    use egui_kittest::Harness;
+    use egui_kittest::kittest::Queryable;
+    use serde_json::json;
+
+    use crate::{Services, SlideApp};
+
+    fn harness() -> Harness<'static, SlideApp> {
+        let mut app = SlideApp::new(dais_engine::Session::with_new(), Services::default());
+        app.sedge.shell = true;
+        app.ui.setup_done = true;
+        let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_ui_state(
+            |ui, app: &mut SlideApp| {
+                app.logic(ui.ctx());
+                app.ui(ui);
+            },
+            app,
+        );
+        h.run_steps(4);
+        h
+    }
+
+    #[test]
+    fn the_rail_picks_the_toolbar_and_a_second_click_folds_it() {
+        let mut h = harness();
+        h.get_by_label("Insert").click();
+        h.run_steps(2);
+        assert_eq!(h.state().ui.tab, "Insert");
+        assert!(!h.state().ui.ribbon_collapsed);
+        h.get_by_label("Insert").click();
+        h.run_steps(2);
+        assert!(h.state().ui.ribbon_collapsed, "clicking the open toolbar's button hides the toolbar");
+    }
+
+    #[test]
+    fn the_header_shows_the_save_state_and_the_palette_persists_in_ui_state() {
+        let mut h = harness();
+        assert!(h.query_by_label("Not saved").is_some(), "a new deck has no file yet");
+        h.state_mut().run("view.palette", json!({"palette": "dusk"})).unwrap();
+        h.run_steps(2);
+        assert_eq!(h.state().ui.palette, "dusk");
+        let dusk = crate::theme::Tokens::for_palette("dusk", false).accent;
+        assert_eq!(crate::theme::Tokens::light().accent, dusk, "the chrome draws in the chosen palette");
+        h.state_mut().run("view.palette", json!({"palette": "no-such-theme"})).unwrap();
+        assert_eq!(h.state().ui.palette, "sedge", "an unknown palette falls back to Sedge");
+    }
+
+    #[test]
+    fn every_palette_reads_in_both_modes() {
+        for (id, ..) in crate::theme::SEDGE_THEMES {
+            for dark in [false, true] {
+                let t = crate::theme::Tokens::for_palette(id, dark);
+                for (name, bg) in [("chrome", t.chrome), ("card", t.card)] {
+                    assert!(crate::theme::contrast(t.text, bg) >= 4.5, "{id} dark={dark}: text on {name}");
+                    assert!(crate::theme::contrast(t.text_dim, bg) >= 4.5, "{id} dark={dark}: dim text on {name}");
+                }
+                assert!(crate::theme::contrast(t.accent_text, t.accent) >= 4.5, "{id} dark={dark}: text on the accent");
+            }
+        }
+    }
+}

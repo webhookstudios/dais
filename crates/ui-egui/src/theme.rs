@@ -229,7 +229,7 @@ impl Tokens {
         let text_dim = readable(pick(m.text_muted, d.text_muted, text), text, &surfaces, 4.6);
         let text_faint = readable(text_dim.lerp_to_gamma(card, 0.25), text, &surfaces, 3.0);
         let mix = |a: Color32, b: Color32, t: f32| a.lerp_to_gamma(b, t);
-        let field = if dark { mix(panel, canvas, 0.45) } else { mix(panel, chrome, 0.55) };
+        let field = if dark { mix(panel, canvas, 0.45) } else { mix(panel, text, 0.09) };
         // Unchecked boxes and slider rails have no outline: keep them a clear step from the
         // card and the chrome (light mode darkens a step each on hover and press).
         let control = if dark { mix(card, canvas, 0.55) } else { mix(chrome, text, 0.14) };
@@ -316,15 +316,15 @@ pub fn install_fonts(ctx: &egui::Context) {
 /// [`install_fonts`], with `extra` faces from the font database after every interface font: the
 /// installed or embedded faces that draw text the interface faces lack (Hangul, Simplified
 /// Chinese, Devanagari…, #101). See [`crate::uifonts`].
-pub fn install_fonts_with(ctx: &egui::Context, extra: &[std::sync::Arc<deckcraft_fonts::FontFace>]) {
+pub fn install_fonts_with(ctx: &egui::Context, extra: &[std::sync::Arc<dais_fonts::FontFace>]) {
     ctx.set_fonts(font_definitions(extra));
 }
 
 /// The interface font definitions; see [`install_fonts_with`].
-pub fn font_definitions(extra: &[std::sync::Arc<deckcraft_fonts::FontFace>]) -> FontDefinitions {
+pub fn font_definitions(extra: &[std::sync::Arc<dais_fonts::FontFace>]) -> FontDefinitions {
     let mut defs = FontDefinitions::default();
     let mut names = vec![];
-    for (i, f) in deckcraft_fonts::CRAFT_FONTS.iter().enumerate() {
+    for (i, f) in dais_fonts::CRAFT_FONTS.iter().enumerate() {
         let wanted = (f.family == "Inter" && (f.style == "Regular" || f.style == "SemiBold" || f.style == "Bold"))
             || (f.family == "BIZ UDPGothic" && f.style == "Regular")
             // Exact craft-fonts family names: the Korean face is "NanumGothic" (no space), and
@@ -388,7 +388,7 @@ pub fn font_definitions(extra: &[std::sync::Arc<deckcraft_fonts::FontFace>]) -> 
 }
 
 /// Add `faces` after every other font of each interface family (the last fallbacks).
-pub fn add_fallback_faces(defs: &mut FontDefinitions, faces: &[std::sync::Arc<deckcraft_fonts::FontFace>]) {
+pub fn add_fallback_faces(defs: &mut FontDefinitions, faces: &[std::sync::Arc<dais_fonts::FontFace>]) {
     for f in faces {
         let name = format!("fallback {} {} {}", f.family, f.style, f.id());
         if defs.font_data.contains_key(&name) {
@@ -429,7 +429,7 @@ pub fn font(size: f32) -> egui::FontId {
     egui::FontId::proportional(size)
 }
 
-pub fn to_color32(c: deckcraft_color::Rgba) -> Color32 {
+pub fn to_color32(c: dais_color::Rgba) -> Color32 {
     Color32::from_rgba_unmultiplied(c.r, c.g, c.b, c.a)
 }
 
@@ -475,7 +475,7 @@ mod tests {
         // dependencies do not propagate. This library enables it (and the test build enables
         // `monochrome_emoji_fonts`) explicitly.
         let defs = FontDefinitions::default();
-        assert!(defs.font_data.contains_key("Hack"), "default_fonts must be enabled by deckcraft-ui-egui itself");
+        assert!(defs.font_data.contains_key("Hack"), "default_fonts must be enabled by dais-ui-egui itself");
         assert!(defs.font_data.contains_key("Ubuntu-Light"));
         assert!(defs.font_data.contains_key("NotoEmoji-Regular"), "monochrome_emoji_fonts is an explicit test feature");
         assert!(defs.families.contains_key(&FontFamily::Proportional));
@@ -491,7 +491,7 @@ mod tests {
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn native_chinese_fallback_draws_initial_document_labels() {
-        let faces: Vec<_> = deckcraft_fonts::CRAFT_FONTS.iter().filter(|f| f.family == "LXGW WenKai Lite").collect();
+        let faces: Vec<_> = dais_fonts::CRAFT_FONTS.iter().filter(|f| f.family == "LXGW WenKai Lite").collect();
         if faces.is_empty() {
             assert!(option_env!("CRAFT_FONTS_REQUIRED").is_none(), "required native font input must include the reviewed Chinese fallback");
             eprintln!("optional Chinese input absent: bundled Chinese coverage was not qualified");
@@ -537,7 +537,7 @@ mod tests {
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn native_hebrew_fallback_is_one_regular_face_and_draws_language_labels() {
-        let faces: Vec<_> = deckcraft_fonts::CRAFT_FONTS.iter().filter(|f| f.family == "Noto Sans Hebrew").collect();
+        let faces: Vec<_> = dais_fonts::CRAFT_FONTS.iter().filter(|f| f.family == "Noto Sans Hebrew").collect();
         if faces.is_empty() {
             assert!(option_env!("CRAFT_FONTS_REQUIRED").is_none(), "required native font input must include Noto Sans Hebrew Regular");
             eprintln!("optional font input absent: native Hebrew coverage was not qualified");
@@ -578,7 +578,7 @@ mod tests {
     #[test]
     #[cfg(not(target_arch = "wasm32"))]
     fn native_hebrew_fallback_keeps_mixed_text_editing_in_logical_order() {
-        if !deckcraft_fonts::CRAFT_FONTS.iter().any(|f| f.family == "Noto Sans Hebrew") {
+        if !dais_fonts::CRAFT_FONTS.iter().any(|f| f.family == "Noto Sans Hebrew") {
             assert!(option_env!("CRAFT_FONTS_REQUIRED").is_none(), "required native Hebrew face is absent");
             return;
         }

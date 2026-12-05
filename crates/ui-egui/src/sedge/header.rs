@@ -149,8 +149,8 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
                 app.save();
             }
             l.add_space(12.0);
-            let can_undo = deckcraft_engine::cmd::can_undo(&app.session).is_ok();
-            let can_redo = deckcraft_engine::cmd::can_redo(&app.session).is_ok();
+            let can_undo = dais_engine::cmd::can_undo(&app.session).is_ok();
+            let can_redo = dais_engine::cmd::can_redo(&app.session).is_ok();
             if icon_button(&mut l, Icon::Undo, if can_undo { "Undo (Ctrl+Z)" } else { "Undo: nothing to undo yet" }, can_undo, false, control_h)
                 .clicked()
             {

@@ -1,0 +1,22 @@
+[package]
+name = "dais-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Dais on the command line: render, convert, run commands, inspect, and serve MCP"
+publish = false
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "dais-cli"
+path = "src/main.rs"
+
+[dependencies]
+dais-engine = { workspace = true }
+dais-mcp = { workspace = true }
+serde_json = { workspace = true }
+
+[dev-dependencies]
+zip = { workspace = true }

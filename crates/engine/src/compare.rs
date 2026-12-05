@@ -7,8 +7,8 @@
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
-use deckcraft_model::resolve::Ctx;
-use deckcraft_model::{MediaId, Presentation, Shape, ShapeId, ShapeKind, Slide, SlideId};
+use dais_model::resolve::Ctx;
+use dais_model::{MediaId, Presentation, Shape, ShapeId, ShapeKind, Slide, SlideId};
 use serde::Serialize;
 
 /// The revised presentation a document is being compared with.
@@ -171,7 +171,7 @@ fn slide_title(s: &Slide) -> String {
     let t = s
         .shapes
         .iter()
-        .find(|x| x.ph.as_ref().is_some_and(|p| matches!(p.kind, deckcraft_model::PhType::Title | deckcraft_model::PhType::CtrTitle)))
+        .find(|x| x.ph.as_ref().is_some_and(|p| matches!(p.kind, dais_model::PhType::Title | dais_model::PhType::CtrTitle)))
         .and_then(|x| x.text.as_ref())
         .map(|b| b.text())
         .unwrap_or_default();
@@ -230,8 +230,8 @@ fn plain_shape(s: &Shape) -> Shape {
 
 /// The box a shape is drawn with: its own, else the one it inherits from its layout or master
 /// placeholder (`ctx`).
-fn drawn_box(ctx: Option<&Ctx>, s: &Shape) -> Option<deckcraft_model::Xfrm> {
-    s.xfrm.or_else(|| ctx.map(|c| deckcraft_model::resolve::xfrm(c, s)))
+fn drawn_box(ctx: Option<&Ctx>, s: &Shape) -> Option<dais_model::Xfrm> {
+    s.xfrm.or_else(|| ctx.map(|c| dais_model::resolve::xfrm(c, s)))
 }
 
 /// The rotation and flips a shape is drawn with (none without a box).
@@ -369,7 +369,7 @@ fn slide_details(cp: &Presentation, a: &Slide, rp: &Presentation, b: &Slide, med
 }
 
 fn max_shape_id(shapes: &[Shape], m: &mut u32) {
-    deckcraft_model::walk(shapes, &mut |s, _| *m = (*m).max(s.id.0));
+    dais_model::walk(shapes, &mut |s, _| *m = (*m).max(s.id.0));
 }
 
 /// The revised slide made to live in `doc`: its media copied over (remapped on an id clash), shape
@@ -415,7 +415,7 @@ pub fn adopt(doc: &mut Presentation, rev: &Presentation, slide: &Slide, replacin
     // Shape ids used elsewhere in the open deck.
     let mut taken: HashSet<u32> = HashSet::new();
     for s in doc.slides.iter().filter(|s| Some(s.id) != replacing) {
-        deckcraft_model::walk(&s.shapes, &mut |x, _| {
+        dais_model::walk(&s.shapes, &mut |x, _| {
             taken.insert(x.id.0);
         });
     }
@@ -471,13 +471,13 @@ pub fn adopt(doc: &mut Presentation, rev: &Presentation, slide: &Slide, replacin
     // draws it otherwise (placed or turned differently), the file's box is stored on it, so the
     // accepted slide looks as the file does and compares equal to it.
     if let (Some(file), Some(here)) = (Ctx::for_slide(rev, slide), Ctx::for_slide(doc, &sl)) {
-        let boxes: Vec<Option<deckcraft_model::Xfrm>> = slide
+        let boxes: Vec<Option<dais_model::Xfrm>> = slide
             .shapes
             .iter()
             .zip(&sl.shapes)
             .map(|(f, h)| {
-                let want = deckcraft_model::resolve::xfrm(&file, f);
-                (h.xfrm.is_none() && deckcraft_model::resolve::xfrm(&here, h) != want).then_some(want)
+                let want = dais_model::resolve::xfrm(&file, f);
+                (h.xfrm.is_none() && dais_model::resolve::xfrm(&here, h) != want).then_some(want)
             })
             .collect();
         for (h, b) in sl.shapes.iter_mut().zip(boxes) {
@@ -584,8 +584,8 @@ mod tests {
     fn many_inserted_slides_and_same_named_pictures_compare_by_index() {
         use std::sync::Arc;
 
-        use deckcraft_model::style::PictureFill;
-        use deckcraft_model::{Shape, ShapeId, ShapeKind, SlideId, defaults};
+        use dais_model::style::PictureFill;
+        use dais_model::{Shape, ShapeId, ShapeKind, SlideId, defaults};
 
         // One slide of 3,000 pictures of one image, all named "Box"; the revision has the same
         // pictures under other ids (matched by name, in order) and 3,000 slides inserted after it.
@@ -595,7 +595,7 @@ mod tests {
         let pic = |id: u32| Shape {
             id: ShapeId(id),
             name: "Box".into(),
-            xfrm: Some(deckcraft_model::Xfrm::new(10.0, 10.0, 50.0, 50.0)),
+            xfrm: Some(dais_model::Xfrm::new(10.0, 10.0, 50.0, 50.0)),
             kind: ShapeKind::Picture { fill: PictureFill { media: img, ..Default::default() } },
             ..Default::default()
         };
@@ -615,11 +615,11 @@ mod tests {
 
     /// A deck with one slide: a table whose cell has a picture fill, a picture background and a
     /// transition sound. `tag` starts the bytes of each.
-    fn media_deck(tag: &str) -> deckcraft_model::Presentation {
+    fn media_deck(tag: &str) -> dais_model::Presentation {
         use std::sync::Arc;
 
-        use deckcraft_model::style::PictureFill;
-        use deckcraft_model::{Background, Fill, Shape, ShapeId, ShapeKind, Table, Transition, defaults};
+        use dais_model::style::PictureFill;
+        use dais_model::{Background, Fill, Shape, ShapeId, ShapeKind, Table, Transition, defaults};
 
         let mut p = defaults::new_presentation(None);
         let cell = p.add_media("cell.png", "image/png", format!("{tag} cell").into_bytes()).expect("media");
@@ -638,7 +638,7 @@ mod tests {
 
     #[test]
     fn an_accepted_slide_keeps_its_cell_picture_background_and_sound() {
-        use deckcraft_model::{Background, Fill, MediaId, ShapeKind};
+        use dais_model::{Background, Fill, MediaId, ShapeKind};
 
         // Both decks hold the same media ids with different bytes.
         let mut doc = media_deck("open");
@@ -725,7 +725,7 @@ mod tests {
         let st = s.doc_mut().unwrap();
         let doc = std::sync::Arc::make_mut(&mut st.doc);
         let layout = doc.slides[1].layout;
-        let title = |sh: &deckcraft_model::Shape| sh.ph.as_ref().is_some_and(|p| matches!(p.kind, deckcraft_model::PhType::Title));
+        let title = |sh: &dais_model::Shape| sh.ph.as_ref().is_some_and(|p| matches!(p.kind, dais_model::PhType::Title));
         let (mi, li) = doc.masters.iter().enumerate().find_map(|(m, x)| x.layouts.iter().position(|l| l.id == layout).map(|l| (m, l))).unwrap();
         let ph = std::sync::Arc::make_mut(&mut doc.masters[mi]).layouts[li].shapes.iter_mut().find(|x| title(x)).unwrap();
         let mut x = ph.xfrm.unwrap();
@@ -752,7 +752,7 @@ mod tests {
         s.execute("slide.new", &json!({"layout": "titleOnly", "title": "T"})).unwrap();
         s.execute("slide.reset", &json!({"index": 1})).unwrap();
         let file = s.execute("file.saveBytes", &json!({})).unwrap()["data"].as_str().unwrap().to_string();
-        let title = |sh: &deckcraft_model::Shape| sh.ph.as_ref().is_some_and(|p| matches!(p.kind, deckcraft_model::PhType::Title));
+        let title = |sh: &dais_model::Shape| sh.ph.as_ref().is_some_and(|p| matches!(p.kind, dais_model::PhType::Title));
         let st = s.doc_mut().unwrap();
         let doc = std::sync::Arc::make_mut(&mut st.doc);
         let layout = doc.slides[1].layout;

@@ -1,14 +1,14 @@
 [workspace]
 resolver = "3"
 members = ["crates/*", "apps/*", "xtask"]
-default-members = ["crates/*", "apps/deckcraft", "apps/deckcraft-cli"]
+default-members = ["crates/*", "apps/dais", "apps/dais-cli"]
 
 [workspace.package]
 version = "0.19.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 rust-version = "1.95"
-repository = "https://github.com/storytold/deckcraft"
+repository = "https://github.com/webhookstudios/dais"
 
 [workspace.dependencies]
 # OPC part-name primitives and package reader/writer.
@@ -24,21 +24,21 @@ craft-pptx = { git = "https://github.com/storytold/craft-libs", rev = "8048f8ef9
 # Shared MCP stdio framing and protocol constants (craft-libs#778).
 craft-mcp-server = { git = "https://github.com/storytold/craft-libs", rev = "bc186ca719958fcce3b6ee24794277eabed14609", version = "0.1.0" }
 # internal
-deckcraft-geom = { path = "crates/geom" }
-deckcraft-color = { path = "crates/color" }
-deckcraft-model = { path = "crates/model" }
-deckcraft-fonts = { path = "crates/fonts" }
-deckcraft-text = { path = "crates/text" }
-deckcraft-render = { path = "crates/render" }
-deckcraft-pdf = { path = "crates/pdf" }
-deckcraft-pptx = { path = "crates/pptx" }
-deckcraft-ppt = { path = "crates/ppt" }
-deckcraft-format = { path = "crates/format" }
-deckcraft-anim = { path = "crates/anim" }
-deckcraft-engine = { path = "crates/engine" }
-deckcraft-mcp = { path = "crates/mcp" }
-deckcraft-ui-egui = { path = "crates/ui-egui" }
-deckcraft-media = { path = "crates/media" }
+dais-geom = { path = "crates/geom" }
+dais-color = { path = "crates/color" }
+dais-model = { path = "crates/model" }
+dais-fonts = { path = "crates/fonts" }
+dais-text = { path = "crates/text" }
+dais-render = { path = "crates/render" }
+dais-pdf = { path = "crates/pdf" }
+dais-pptx = { path = "crates/pptx" }
+dais-ppt = { path = "crates/ppt" }
+dais-format = { path = "crates/format" }
+dais-anim = { path = "crates/anim" }
+dais-engine = { path = "crates/engine" }
+dais-mcp = { path = "crates/mcp" }
+dais-ui-egui = { path = "crates/ui-egui" }
+dais-media = { path = "crates/media" }
 
 # foundation
 kurbo = { version = "0.13", features = ["serde"] }

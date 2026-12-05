@@ -4,7 +4,7 @@ use super::{
 };
 
 /// A new-presentation tile: a theme preview drawn in code (or a blank slide) over its name.
-fn tile(ui: &mut Ui, label: &str, theme: Option<&deckcraft_model::Theme>, big: bool) -> egui::Response {
+fn tile(ui: &mut Ui, label: &str, theme: Option<&dais_model::Theme>, big: bool) -> egui::Response {
     let t = Tokens::get(ui.ctx());
     let thumb_w = if big { 200.0 } else { 160.0 };
     let (rect, resp) = ui.allocate_exact_size(vec2(thumb_w + 16.0, thumb_w * 9.0 / 16.0 + 44.0), Sense::click());
@@ -33,7 +33,7 @@ fn tile(ui: &mut Ui, label: &str, theme: Option<&deckcraft_model::Theme>, big: b
 /// `blank`); at most `limit` theme tiles. False when nothing matched.
 fn new_tiles(app: &mut SlideApp, ui: &mut Ui, query: &str, limit: usize, blank: bool) -> bool {
     let q = query.trim().to_lowercase();
-    let themes: Vec<deckcraft_model::Theme> = deckcraft_model::theme::builtin_themes()
+    let themes: Vec<dais_model::Theme> = dais_model::theme::builtin_themes()
         .into_iter()
         .filter(|th| th.name != "Plain" && (q.is_empty() || th.name.to_lowercase().contains(&q)))
         .collect();
@@ -57,9 +57,9 @@ fn new_tiles(app: &mut SlideApp, ui: &mut Ui, query: &str, limit: usize, blank: 
             shown += 1;
         }
         if sample && shown < limit {
-            let th = deckcraft_model::theme::builtin_themes().into_iter().find(|t| t.name == "Sedge");
+            let th = dais_model::theme::builtin_themes().into_iter().find(|t| t.name == "Sedge");
             if tile(ui, "Sample deck: Northern Lights", th.as_ref(), false).clicked()
-                && let Err(e) = deckcraft_engine::sample::open_sample(&mut app.session)
+                && let Err(e) = dais_engine::sample::open_sample(&mut app.session)
             {
                 app.set_status(e.to_string());
             }
@@ -70,14 +70,14 @@ fn new_tiles(app: &mut SlideApp, ui: &mut Ui, query: &str, limit: usize, blank: 
 
 /// Starter decks whose name, summary, theme or a slide title matches `query`, at most `limit` tiles.
 fn template_tiles(app: &mut SlideApp, ui: &mut Ui, query: &str, limit: usize) -> bool {
-    let list = deckcraft_engine::templates::matching(query);
+    let list = dais_engine::templates::matching(query);
     if list.is_empty() {
         return false;
     }
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = vec2(10.0, 10.0);
         for starter in list.into_iter().take(limit) {
-            let theme = deckcraft_model::theme::builtin_themes().into_iter().find(|th| th.name == starter.theme);
+            let theme = dais_model::theme::builtin_themes().into_iter().find(|th| th.name == starter.theme);
             if tile(ui, starter.name, theme.as_ref(), false).on_hover_text(starter.summary).clicked() {
                 let _ = app.run("file.new", json!({"template": starter.name}));
             }
@@ -241,6 +241,23 @@ pub(super) fn home(app: &mut SlideApp, ui: &mut Ui, bs: &mut Backstage, out: &mu
         }
     });
     ui.add_space(22.0);
+    ui.horizontal(|ui| {
+        ui.label(RichText::new("Recent").font(theme::bold(16.0)).color(t.text));
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+            search(ui, &mut bs.query, "Search for a file", 280.0);
+        });
+    });
+    ui.add_space(6.0);
+    recent_list(app, ui, &bs.query.clone(), 8);
+    if app.ui.recent.len() > 8 {
+        ui.add_space(6.0);
+        ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
+            if arrow_link(ui, "More presentations") {
+                out.page = Some(Page::Open);
+            }
+        });
+    }
+    ui.add_space(22.0);
     let section = |ui: &mut Ui, title: &str, link: Option<&str>| -> bool {
         let mut clicked = false;
         ui.horizontal(|ui| {
@@ -266,23 +283,6 @@ pub(super) fn home(app: &mut SlideApp, ui: &mut Ui, bs: &mut Backstage, out: &mu
         out.page = Some(Page::New);
     }
     template_tiles(app, ui, "", 4);
-    ui.add_space(22.0);
-    ui.horizontal(|ui| {
-        ui.label(RichText::new("Recent").font(theme::bold(16.0)).color(t.text));
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-            search(ui, &mut bs.query, "Search for a file", 280.0);
-        });
-    });
-    ui.add_space(6.0);
-    recent_list(app, ui, &bs.query.clone(), 8);
-    if app.ui.recent.len() > 8 {
-        ui.add_space(6.0);
-        ui.with_layout(egui::Layout::right_to_left(egui::Align::Min), |ui| {
-            if arrow_link(ui, "More presentations") {
-                out.page = Some(Page::Open);
-            }
-        });
-    }
 }
 
 /// New: a blank presentation, then every theme and starter template, with a search box.
@@ -300,16 +300,16 @@ pub(super) fn new_page(app: &mut SlideApp, ui: &mut Ui, bs: &mut Backstage) {
     ui.add_space(14.0);
     let q = bs.query.clone();
     let themes = new_tiles(app, ui, &q, usize::MAX, false);
-    ui.add_space(18.0);
-    heading(ui, "Your templates");
-    crate::sedge::templates::gallery(app, ui, &q, 160.0);
-    let templates = if q.trim().is_empty() || !deckcraft_engine::templates::matching(&q).is_empty() {
+    let templates = if q.trim().is_empty() || !dais_engine::templates::matching(&q).is_empty() {
         ui.add_space(18.0);
         heading(ui, "Starter decks");
         template_tiles(app, ui, &q, usize::MAX)
     } else {
         false
     };
+    ui.add_space(18.0);
+    heading(ui, "Your templates");
+    crate::sedge::templates::gallery(app, ui, &q, 160.0);
     if !themes && !templates {
         dim(ui, &format!("No designs or templates match “{}”.", q.trim()));
     }

@@ -98,12 +98,12 @@ pub fn window(app: &mut SlideApp, ctx: &egui::Context) {
                 });
                 heading(ui, &t, "New presentations start with");
                 let current = app.session.prefs.default_theme.clone();
-                let themes = deckcraft_model::theme::builtin_themes();
+                let themes = dais_model::theme::builtin_themes();
                 let first = themes.first().map(|th| th.name.clone()).unwrap_or_default();
                 let shown = if current.is_empty() { first.clone() } else { current.clone() };
                 ui.horizontal(|ui| {
                     ui.label("Design");
-                    egui::ComboBox::from_id_salt("sedge.setup.theme").selected_text(&shown).width(200.0).show_ui(ui, |ui| {
+                    craft_ui::ComboBox::from_id_salt("sedge.setup.theme").selected_text(&shown).width(200.0).show_ui(ui, |ui| {
                         for th in &themes {
                             if ui.selectable_label(shown == th.name, &th.name).clicked() {
                                 let _ = app.run("file.defaults", json!({"theme": th.name}));

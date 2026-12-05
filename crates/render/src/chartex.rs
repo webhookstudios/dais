@@ -2,10 +2,10 @@
 //! boxes of a box and whisker chart (waterfall bars are drawn by [`crate::chart`], histograms as
 //! the column chart of their bins).
 
-use deckcraft_color::Rgba;
-use deckcraft_model::chart::{BoxStats, Chart, ChartType, TreeNode};
-use deckcraft_model::resolve::Ctx;
-use deckcraft_model::text::{Align, Anchor};
+use dais_color::Rgba;
+use dais_model::chart::{BoxStats, Chart, ChartType, TreeNode};
+use dais_model::resolve::Ctx;
+use dais_model::text::{Align, Anchor};
 use kurbo::{Affine, BezPath, Point, Rect, Shape as _};
 use vello_cpu::RenderContext;
 
@@ -638,7 +638,7 @@ mod tests {
         let c = Chart {
             kind: ChartType::Waterfall,
             subtotals: vec![3],
-            series: vec![deckcraft_model::chart::Series { values: vec![Some(100.0), Some(40.0), Some(-25.0), Some(115.0)], ..Default::default() }],
+            series: vec![dais_model::chart::Series { values: vec![Some(100.0), Some(40.0), Some(-25.0), Some(115.0)], ..Default::default() }],
             ..Default::default()
         };
         assert_eq!(c.waterfall_bars(), [(0.0, 100.0), (100.0, 140.0), (140.0, 115.0), (0.0, 115.0)]);

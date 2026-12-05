@@ -12,7 +12,7 @@
   ],
   "payloads": [
     "NOTICE",
-    "deckcraft-cli.exe",
+    "dais-cli.exe",
     "deckcraft.exe"
   ],
   "registry": [

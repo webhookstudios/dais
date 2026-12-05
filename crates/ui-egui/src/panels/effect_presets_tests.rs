@@ -1,7 +1,7 @@
 //! Format Shape ▸ Effects: the Shadow, Glow and Soft Edges preset tiles.
 
-use deckcraft_engine::Session;
-use deckcraft_model::style::Effects;
+use dais_engine::Session;
+use dais_model::style::Effects;
 use egui::accesskit::Toggled;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};

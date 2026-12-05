@@ -289,7 +289,7 @@ impl SlideApp {
                 self.dialog = Some(dialogs::Dialog::new(d));
             }
             "app.links" => {
-                use deckcraft_engine::links::{APP_PAGE, APPS, GITHUB, WEBSITE};
+                use dais_engine::links::{APP_PAGE, APPS, GITHUB, WEBSITE};
                 return Ok(json!({"website": WEBSITE, "apps": APPS, "appPage": APP_PAGE, "github": GITHUB}));
             }
             _ => return Err(format!("unknown UI command `{id}`")),

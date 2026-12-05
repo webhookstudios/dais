@@ -323,20 +323,16 @@ pub(super) fn commit(s: &mut Session, p: &Value) -> Result<Value> {
 
 /// Underlines (slide coordinates) under character ranges `(para, start, end)` of shape `id`'s
 /// text as laid out on the current slide: where spelling squiggles go.
-pub fn range_underlines(
-    st: &DocState,
-    id: deckcraft_model::ShapeId,
-    ranges: &[(usize, usize, usize)],
-) -> Vec<(deckcraft_geom::Point, deckcraft_geom::Point)> {
+pub fn range_underlines(st: &DocState, id: dais_model::ShapeId, ranges: &[(usize, usize, usize)]) -> Vec<(dais_geom::Point, dais_geom::Point)> {
     let Some(sh) = st.shape(id) else { return vec![] };
     let Some(l) = layout_for(st, &TextSel { shape: id, ..Default::default() }) else { return vec![] };
     let x = xfrm_of(&st.doc, &st.selection, sh);
-    let tr = deckcraft_render::shape_geometry(sh, x.w, x.h).text_rect;
-    let m = deckcraft_render::text_transform(x.affine(), tr, l.rotation);
+    let tr = dais_render::shape_geometry(sh, x.w, x.h).text_rect;
+    let m = dais_render::text_transform(x.affine(), tr, l.rotation);
     let mut out = vec![];
     for &(para, a, b) in ranges {
-        for (x0, x1, y) in l.composition_underlines(deckcraft_text::Pos { para, ch: a }, deckcraft_text::Pos { para, ch: b }) {
-            out.push((m * deckcraft_geom::Point::new(x0, y), m * deckcraft_geom::Point::new(x1, y)));
+        for (x0, x1, y) in l.composition_underlines(dais_text::Pos { para, ch: a }, dais_text::Pos { para, ch: b }) {
+            out.push((m * dais_geom::Point::new(x0, y), m * dais_geom::Point::new(x1, y)));
         }
     }
     out
@@ -345,32 +341,27 @@ pub fn range_underlines(
 /// Like [`range_underlines`], for the text of table `id`'s cell at `row`, `col`.
 pub fn cell_range_underlines(
     st: &DocState,
-    id: deckcraft_model::ShapeId,
+    id: dais_model::ShapeId,
     row: usize,
     col: usize,
     ranges: &[(usize, usize, usize)],
-) -> Vec<(deckcraft_geom::Point, deckcraft_geom::Point)> {
+) -> Vec<(dais_geom::Point, dais_geom::Point)> {
     let Some(sh) = st.shape(id) else { return vec![] };
-    let deckcraft_model::ShapeKind::Table(tb) = &sh.kind else { return vec![] };
+    let dais_model::ShapeKind::Table(tb) = &sh.kind else { return vec![] };
     let (Some(cell), Some(ctx)) = (tb.cell(row, col), ctx_for(&st.doc, &st.selection)) else { return vec![] };
     let heights = crate::cmd::table_drawn_heights(&st.doc, &st.selection, tb);
-    let Some(rect) = deckcraft_render::table_cell_rects(tb, &heights).into_iter().find(|(r, c, _)| *r == row && *c == col).map(|(_, _, r)| r) else {
+    let Some(rect) = dais_render::table_cell_rects(tb, &heights).into_iter().find(|(r, c, _)| *r == row && *c == col).map(|(_, _, r)| r) else {
         return vec![];
     };
-    let body = deckcraft_render::table_cell_body(&ctx, tb, row, col, cell);
-    let tmp = deckcraft_model::Shape::table_cell(body.clone());
-    let l = deckcraft_text::layout(
-        &ctx,
-        &tmp,
-        &body,
-        &deckcraft_text::Opts { rect, fields: &deckcraft_text::NoFields, prompt_color: None, no_shrink: false },
-    );
+    let body = dais_render::table_cell_body(&ctx, tb, row, col, cell);
+    let tmp = dais_model::Shape::table_cell(body.clone());
+    let l = dais_text::layout(&ctx, &tmp, &body, &dais_text::Opts { rect, fields: &dais_text::NoFields, prompt_color: None, no_shrink: false });
     let x = xfrm_of(&st.doc, &st.selection, sh);
-    let m = deckcraft_render::text_transform(x.affine(), rect, l.rotation);
+    let m = dais_render::text_transform(x.affine(), rect, l.rotation);
     let mut out = vec![];
     for &(para, a, b) in ranges {
-        for (x0, x1, y) in l.composition_underlines(deckcraft_text::Pos { para, ch: a }, deckcraft_text::Pos { para, ch: b }) {
-            out.push((m * deckcraft_geom::Point::new(x0, y), m * deckcraft_geom::Point::new(x1, y)));
+        for (x0, x1, y) in l.composition_underlines(dais_text::Pos { para, ch: a }, dais_text::Pos { para, ch: b }) {
+            out.push((m * dais_geom::Point::new(x0, y), m * dais_geom::Point::new(x1, y)));
         }
     }
     out
@@ -379,7 +370,7 @@ pub fn cell_range_underlines(
 /// Underlines under an input method's composition (#101), in slide coordinates: `(from, to,
 /// thick)` per line, thick under the part being converted. Empty without a composition, or for
 /// notes (an egui text field draws its own composition).
-pub fn composition_underlines(st: &DocState) -> Vec<(deckcraft_geom::Point, deckcraft_geom::Point, bool)> {
+pub fn composition_underlines(st: &DocState) -> Vec<(dais_geom::Point, dais_geom::Point, bool)> {
     let (Some(c), Some(t)) = (&st.composition, &st.selection.text) else { return vec![] };
     if t.notes {
         return vec![];
@@ -391,21 +382,21 @@ pub fn composition_underlines(st: &DocState) -> Vec<(deckcraft_geom::Point, deck
     let Some(sh) = st.shape(t.shape) else { return vec![] };
     let Some(l) = layout_for(st, t) else { return vec![] };
     let x = xfrm_of(&st.doc, &st.selection, sh);
-    let tr = deckcraft_render::shape_geometry(sh, x.w, x.h).text_rect;
-    let m = deckcraft_render::text_transform(x.affine(), tr, l.rotation);
+    let tr = dais_render::shape_geometry(sh, x.w, x.h).text_rect;
+    let m = dais_render::text_transform(x.affine(), tr, l.rotation);
     underline_segments(&l, m, c)
 }
 
 fn underline_segments(
-    layout: &deckcraft_text::TextLayout,
-    to_slide: deckcraft_geom::Affine,
+    layout: &dais_text::TextLayout,
+    to_slide: dais_geom::Affine,
     c: &crate::Composition,
-) -> Vec<(deckcraft_geom::Point, deckcraft_geom::Point, bool)> {
-    let pos = |ch: usize| deckcraft_text::Pos { para: c.start.0, ch: c.start.1 + ch };
+) -> Vec<(dais_geom::Point, dais_geom::Point, bool)> {
+    let pos = |ch: usize| dais_text::Pos { para: c.start.0, ch: c.start.1 + ch };
     let mut out = vec![];
     let mut add = |a: usize, b: usize, thick: bool| {
         for (x0, x1, y) in layout.composition_underlines(pos(a), pos(b)) {
-            out.push((to_slide * deckcraft_geom::Point::new(x0, y), to_slide * deckcraft_geom::Point::new(x1, y), thick));
+            out.push((to_slide * dais_geom::Point::new(x0, y), to_slide * dais_geom::Point::new(x1, y), thick));
         }
     };
     add(0, c.len, false);
@@ -433,8 +424,8 @@ mod ime_surrounding_tests {
 
     /// Test helper: return the identified shape's text, or an empty string when it is gone.
     fn text(s: &Session, id: u64) -> String {
-        let id = deckcraft_model::ShapeId(u32::try_from(id).unwrap());
-        s.doc().unwrap().shape(id).and_then(|sh| sh.text.as_ref()).map(deckcraft_model::text::TextBody::text).unwrap_or_default()
+        let id = dais_model::ShapeId(u32::try_from(id).unwrap());
+        s.doc().unwrap().shape(id).and_then(|sh| sh.text.as_ref()).map(dais_model::text::TextBody::text).unwrap_or_default()
     }
 
     /// Test helper: set an in-paragraph text selection through the engine command path.

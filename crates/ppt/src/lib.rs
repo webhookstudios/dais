@@ -17,7 +17,7 @@ mod geom;
 mod record;
 mod text;
 
-use deckcraft_model::Presentation;
+use dais_model::Presentation;
 
 /// Name of the stream holding the presentation.
 const DOCUMENT_STREAM: &str = "PowerPoint Document";

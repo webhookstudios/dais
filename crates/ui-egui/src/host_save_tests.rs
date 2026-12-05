@@ -41,7 +41,7 @@ fn pptx(slides: usize) -> Vec<u8> {
     while s.doc().unwrap().doc.slides.len() < slides {
         s.execute("slide.new", &json!({})).unwrap();
     }
-    deckcraft_engine::cmd::file::save_bytes(&s.doc().unwrap().doc, "pptx").unwrap()
+    dais_engine::cmd::file::save_bytes(&s.doc().unwrap().doc, "pptx").unwrap()
 }
 
 fn edit(app: &mut SlideApp) {
@@ -78,7 +78,7 @@ fn host_saves_go_back_to_the_opened_file() {
     // The first save is a .pptx that reopens with the edit in it.
     let first = got.borrow()[0].2.clone();
     assert!(first.windows(20).any(|w| w == b"ppt/presentation.xml"), "Save writes PowerPoint, not .deckcraft");
-    let reopened = deckcraft_engine::cmd::file::loaded_file("Lecture 3.pptx", &first).unwrap();
+    let reopened = dais_engine::cmd::file::loaded_file("Lecture 3.pptx", &first).unwrap();
     assert_eq!(reopened.doc.slides.len(), 3);
 }
 
@@ -198,9 +198,9 @@ fn an_outline_from_the_page_opens_as_a_new_presentation() {
 /// and can't overwrite the page's original with the emptied media.
 #[test]
 fn a_damaged_file_from_the_page_saves_as_a_new_repaired_file() {
-    let mut p = deckcraft_model::Presentation::default();
+    let mut p = dais_model::Presentation::default();
     p.add_media("a.png", "image/png", b"PICTURE-BYTES-0123456789".to_vec());
-    let mut bad = deckcraft_engine::cmd::file::save_bytes(&p, "deckcraft").unwrap();
+    let mut bad = dais_engine::cmd::file::save_bytes(&p, "deckcraft").unwrap();
     // Pictures are stored as they are, so flipping a byte breaks the entry's CRC.
     let at = bad.windows(13).position(|w| w == b"PICTURE-BYTES").unwrap();
     bad[at] ^= 0xff;

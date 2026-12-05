@@ -1,6 +1,6 @@
 //! Themes: colour scheme, font scheme and format scheme (the fill/line/effect "style matrix").
 
-use deckcraft_color::{ColorScheme, ColorTransform, Rgba, SchemeSlot};
+use dais_color::{ColorScheme, ColorTransform, Rgba, SchemeSlot};
 use serde::{Deserialize, Serialize};
 
 use crate::style::{ColorRef, Effects, Fill, Glow, Gradient, GradientShape, GradientStop, Line, Shadow};

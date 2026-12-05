@@ -36,7 +36,7 @@ enum Pick {
 pub struct State {
     pick: Pick,
     slide: usize,
-    image: deckcraft_render::Image,
+    image: dais_render::Image,
 }
 
 /// Derive a unique egui id for an eyedropper menu target name.
@@ -105,12 +105,12 @@ pub fn tick(app: &mut SlideApp, ctx: &Context) {
 
 fn begin(app: &mut SlideApp, pick: Pick) {
     let Some(d) = app.session.active() else { return };
-    if d.selection.target != deckcraft_engine::Target::Slides {
+    if d.selection.target != dais_engine::Target::Slides {
         app.set_status("The Eyedropper takes colours from a slide");
         return;
     }
     let slide = d.selection.slide;
-    let image = deckcraft_render::render_slide(&d.doc, slide, &deckcraft_render::RenderOpts { scale: SCALE, ..Default::default() });
+    let image = dais_render::render_slide(&d.doc, slide, &dais_render::RenderOpts { scale: SCALE, ..Default::default() });
     app.eyedropper = Some(State { pick, slide, image });
     app.set_status(match pick {
         Pick::Menu(_) => "Eyedropper: click the slide (Esc cancels)",

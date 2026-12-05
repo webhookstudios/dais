@@ -6,7 +6,7 @@
 
 use std::borrow::Cow;
 
-use deckcraft_model::text::{Paragraph, Run, RunProps, TextBody};
+use dais_model::text::{Paragraph, Run, RunProps, TextBody};
 
 const MAX_HTML: usize = 1 << 20;
 const MAX_PARAS: usize = 2_000;
@@ -26,7 +26,7 @@ pub fn body_to_html(body: &TextBody) -> String {
                 return plain_html(body);
             }
             match &r.kind {
-                deckcraft_model::text::RunKind::Break => {
+                dais_model::text::RunKind::Break => {
                     if !push_if_fits(&mut out, "<br>", close.len() + 4) {
                         return plain_html(body);
                     }
@@ -54,7 +54,7 @@ fn plain_html(body: &TextBody) -> String {
             return String::new();
         }
         for r in &p.runs {
-            let fits = if matches!(&r.kind, deckcraft_model::text::RunKind::Break) {
+            let fits = if matches!(&r.kind, dais_model::text::RunKind::Break) {
                 push_if_fits(&mut out, "<br>", 4)
             } else {
                 push_escaped_bounded(&mut out, &r.text, 4)

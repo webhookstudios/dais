@@ -5,10 +5,10 @@
 //! tools and resources and forwards everything to a [`Backend`]:
 //!
 //! - [`Remote`] talks to a running desktop app through its loopback JSON-lines control channel
-//!   (`deckcraft --control 7979`): one `{"id","method","params"}` line in, one
+//!   (`dais --control 7979`): one `{"id","method","params"}` line in, one
 //!   `{"id","ok","result"|"error"}` line out (see `docs/control-protocol.md`).
-//! - [`Headless`] hosts an in-process [`deckcraft_engine::Session`] and implements the
-//!   engine-level control-channel methods itself (rendering pages with `deckcraft-render`), so
+//! - [`Headless`] hosts an in-process [`dais_engine::Session`] and implements the
+//!   engine-level control-channel methods itself (rendering pages with `dais-render`), so
 //!   agents can build layouts and look at them without a window.
 //!
 //! Entry points: [`Server::serve`] (stdio loop) and [`Server::handle_line`] (one message).

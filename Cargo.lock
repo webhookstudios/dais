@@ -1261,22 +1261,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f27ae1dd37df86211c42e150270f82743308803d90a6f6e6651cd730d5e1732f"
 
 [[package]]
-name = "dasp_sample"
-version = "0.11.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0c87e182de0887fd5361989c677c4e8f5000cd9491d6d563161a8f3a5519fc7f"
-
-[[package]]
-name = "deckcraft"
+name = "dais"
 version = "0.19.0"
 dependencies = [
  "arboard",
  "chrono",
  "cpal",
  "craft-update",
- "deckcraft-engine",
- "deckcraft-media",
- "deckcraft-ui-egui",
+ "dais-engine",
+ "dais-media",
+ "dais-ui-egui",
  "eframe",
  "egui",
  "fmv-macos-events",
@@ -1289,49 +1283,49 @@ dependencies = [
 ]
 
 [[package]]
-name = "deckcraft-anim"
+name = "dais-anim"
 version = "0.19.0"
 dependencies = [
- "deckcraft-geom",
- "deckcraft-model",
+ "dais-geom",
+ "dais-model",
  "serde",
 ]
 
 [[package]]
-name = "deckcraft-cli"
+name = "dais-cli"
 version = "0.19.0"
 dependencies = [
- "deckcraft-engine",
- "deckcraft-mcp",
+ "dais-engine",
+ "dais-mcp",
  "serde_json",
  "zip 3.0.0",
 ]
 
 [[package]]
-name = "deckcraft-color"
+name = "dais-color"
 version = "0.19.0"
 dependencies = [
  "craft-drawingml",
 ]
 
 [[package]]
-name = "deckcraft-engine"
+name = "dais-engine"
 version = "0.19.0"
 dependencies = [
  "chrono",
  "craft-mime",
- "deckcraft-anim",
- "deckcraft-color",
- "deckcraft-fonts",
- "deckcraft-format",
- "deckcraft-geom",
- "deckcraft-media",
- "deckcraft-model",
- "deckcraft-pdf",
- "deckcraft-ppt",
- "deckcraft-pptx",
- "deckcraft-render",
- "deckcraft-text",
+ "dais-anim",
+ "dais-color",
+ "dais-fonts",
+ "dais-format",
+ "dais-geom",
+ "dais-media",
+ "dais-model",
+ "dais-pdf",
+ "dais-ppt",
+ "dais-pptx",
+ "dais-render",
+ "dais-text",
  "i_overlay",
  "image",
  "js-sys",
@@ -1343,7 +1337,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "deckcraft-fonts"
+name = "dais-fonts"
 version = "0.19.0"
 dependencies = [
  "epaint_default_fonts",
@@ -1355,18 +1349,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "deckcraft-format"
+name = "dais-format"
 version = "0.19.0"
 dependencies = [
  "craft-deckcraft-format",
  "craft-rtf",
- "deckcraft-model",
+ "dais-model",
  "serde_json",
  "zip 3.0.0",
 ]
 
 [[package]]
-name = "deckcraft-geom"
+name = "dais-geom"
 version = "0.19.0"
 dependencies = [
  "craft-drawingml",
@@ -1375,18 +1369,18 @@ dependencies = [
 ]
 
 [[package]]
-name = "deckcraft-mcp"
+name = "dais-mcp"
 version = "0.19.0"
 dependencies = [
  "craft-mcp-server",
- "deckcraft-engine",
- "deckcraft-render",
+ "dais-engine",
+ "dais-render",
  "log",
  "serde_json",
 ]
 
 [[package]]
-name = "deckcraft-media"
+name = "dais-media"
 version = "0.19.0"
 dependencies = [
  "craft-audio",
@@ -1399,12 +1393,12 @@ dependencies = [
 ]
 
 [[package]]
-name = "deckcraft-model"
+name = "dais-model"
 version = "0.19.0"
 dependencies = [
  "craft-drawingml",
- "deckcraft-color",
- "deckcraft-geom",
+ "dais-color",
+ "dais-geom",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
@@ -1412,14 +1406,14 @@ dependencies = [
 ]
 
 [[package]]
-name = "deckcraft-pdf"
+name = "dais-pdf"
 version = "0.19.0"
 dependencies = [
  "craft-pdf",
- "deckcraft-fonts",
- "deckcraft-model",
- "deckcraft-render",
- "deckcraft-text",
+ "dais-fonts",
+ "dais-model",
+ "dais-render",
+ "dais-text",
  "hayro-syntax",
  "krilla",
  "kurbo",
@@ -1430,13 +1424,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "deckcraft-ppt"
+name = "dais-ppt"
 version = "0.19.0"
 dependencies = [
- "deckcraft-color",
- "deckcraft-engine",
- "deckcraft-geom",
- "deckcraft-model",
+ "dais-color",
+ "dais-engine",
+ "dais-geom",
+ "dais-model",
  "image",
  "log",
  "miniz_oxide 0.9.1",
@@ -1445,7 +1439,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "deckcraft-pptx"
+name = "dais-pptx"
 version = "0.19.0"
 dependencies = [
  "craft-cfb",
@@ -1453,10 +1447,10 @@ dependencies = [
  "craft-opc",
  "craft-pptx",
  "craft-xml",
- "deckcraft-color",
- "deckcraft-engine",
- "deckcraft-geom",
- "deckcraft-model",
+ "dais-color",
+ "dais-engine",
+ "dais-geom",
+ "dais-model",
  "image",
  "quick-xml 0.41.0",
  "serde_json",
@@ -1465,16 +1459,16 @@ dependencies = [
 ]
 
 [[package]]
-name = "deckcraft-render"
+name = "dais-render"
 version = "0.19.0"
 dependencies = [
  "craft-metafile",
- "deckcraft-anim",
- "deckcraft-color",
- "deckcraft-fonts",
- "deckcraft-geom",
- "deckcraft-model",
- "deckcraft-text",
+ "dais-anim",
+ "dais-color",
+ "dais-fonts",
+ "dais-geom",
+ "dais-model",
+ "dais-text",
  "image",
  "kurbo",
  "log",
@@ -1484,34 +1478,34 @@ dependencies = [
 ]
 
 [[package]]
-name = "deckcraft-text"
+name = "dais-text"
 version = "0.19.0"
 dependencies = [
  "chrono",
- "deckcraft-color",
- "deckcraft-fonts",
- "deckcraft-geom",
- "deckcraft-model",
+ "dais-color",
+ "dais-fonts",
+ "dais-geom",
+ "dais-model",
  "unicode-bidi",
  "unicode-linebreak",
  "unicode-segmentation",
 ]
 
 [[package]]
-name = "deckcraft-ui-egui"
+name = "dais-ui-egui"
 version = "0.19.0"
 dependencies = [
  "craft-ui",
  "craft-update",
- "deckcraft-anim",
- "deckcraft-color",
- "deckcraft-engine",
- "deckcraft-fonts",
- "deckcraft-geom",
- "deckcraft-media",
- "deckcraft-model",
- "deckcraft-render",
- "deckcraft-text",
+ "dais-anim",
+ "dais-color",
+ "dais-engine",
+ "dais-fonts",
+ "dais-geom",
+ "dais-media",
+ "dais-model",
+ "dais-render",
+ "dais-text",
  "egui",
  "egui_extras",
  "egui_kittest",
@@ -1524,13 +1518,13 @@ dependencies = [
 ]
 
 [[package]]
-name = "deckcraft-web"
+name = "dais-web"
 version = "0.19.0"
 dependencies = [
  "craft-web-api",
  "craft-web-host",
- "deckcraft-engine",
- "deckcraft-ui-egui",
+ "dais-engine",
+ "dais-ui-egui",
  "eframe",
  "egui",
  "js-sys",
@@ -1541,6 +1535,12 @@ dependencies = [
  "wasm-bindgen-futures",
  "web-sys",
 ]
+
+[[package]]
+name = "dasp_sample"
+version = "0.11.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0c87e182de0887fd5361989c677c4e8f5000cd9491d6d563161a8f3a5519fc7f"
 
 [[package]]
 name = "deranged"

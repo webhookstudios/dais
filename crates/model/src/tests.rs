@@ -211,7 +211,7 @@ fn hyperlinked_runs_take_the_theme_hyperlink_look() {
     });
     assert_eq!(resolve::run(&ctx, title, &para, &RunProps { link: slide, ..Default::default() }).fill, hlink);
     // The run's own colour and underline win; u="none" removes the underline.
-    let red = Some(Fill::solid(ColorRef::rgb(deckcraft_color::Rgba::rgb(255, 0, 0))));
+    let red = Some(Fill::solid(ColorRef::rgb(dais_color::Rgba::rgb(255, 0, 0))));
     let own = RunProps { link: link.clone(), fill: red.clone(), underline: Some("none".into()), ..Default::default() };
     let r = resolve::run(&ctx, title, &para, &own);
     assert_eq!((r.fill, r.underline.as_deref()), (red, Some("none")));
@@ -330,7 +330,7 @@ fn only_web_and_mail_links_are_safe_to_open() {
 
 #[test]
 fn colour_alpha_follows_alpha_mod_and_off() {
-    use deckcraft_color::{ColorTransform, Rgba};
+    use dais_color::{ColorTransform, Rgba};
     let base = || ColorRef::rgb(Rgba::rgb(1, 2, 3));
     let mod_half = base().with(ColorTransform::AlphaMod(50000));
     assert!((mod_half.alpha() - 0.5).abs() < 1e-9, "{}", mod_half.alpha());

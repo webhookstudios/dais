@@ -60,6 +60,10 @@ pub struct Templates {
 impl Templates {
     /// Read the folder through `file.userTemplates` when it hasn't been read for a while.
     pub fn refresh(app: &mut SlideApp, now: f64, force: bool) {
+        // UI tests never read or make the real templates folder.
+        if cfg!(test) && std::env::var_os("DAIS_TEMPLATES_DIR").is_none() {
+            return;
+        }
         let due = force || app.sedge.templates.scanned_at.is_none_or(|at| now - at > RESCAN_SECS || now < at);
         if !due {
             return;
@@ -128,15 +132,15 @@ fn start_render(ctx: &egui::Context, path: PathBuf) -> Preview {
     let (tx, rx) = std::sync::mpsc::channel();
     let ctx = ctx.clone();
     let spawned = std::thread::Builder::new().name("template-preview".into()).spawn(move || {
-        let images = deckcraft_engine::cmd::file::read_presentation_file(&path.to_string_lossy()).ok().map(|f| {
+        let images = dais_engine::cmd::file::read_presentation_file(&path.to_string_lossy()).ok().map(|f| {
             let doc = f.doc;
             let scale = f64::from(PREVIEW_W) / doc.slide_size.width.max(1.0);
             let h = (doc.slide_size.height * scale).round().max(1.0) as u32;
             (0..doc.slides.len().min(PREVIEW_SLIDES))
                 .filter(|i| !doc.slides[*i].hidden)
                 .map(|i| {
-                    let opts = deckcraft_render::RenderOpts { scale, size: Some((PREVIEW_W, h)), threads: 0, ..Default::default() };
-                    crate::textures::to_color_image(&deckcraft_render::render_slide(&doc, i, &opts), false)
+                    let opts = dais_render::RenderOpts { scale, size: Some((PREVIEW_W, h)), threads: 0, ..Default::default() };
+                    crate::textures::to_color_image(&dais_render::render_slide(&doc, i, &opts), false)
                 })
                 .collect::<Vec<_>>()
         });
@@ -316,10 +320,10 @@ pub fn add_window(app: &mut SlideApp, ctx: &egui::Context) {
                     });
                     ui.add_space(6.0);
                     ui.horizontal(|ui| {
-                        if ui.button("Open folder").clicked() {
-                            if let Err(e) = reveal(dir) {
-                                app.set_status(format!("Couldn't open the folder: {e}"));
-                            }
+                        if ui.button("Open folder").clicked()
+                            && let Err(e) = reveal(dir)
+                        {
+                            app.set_status(format!("Couldn't open the folder: {e}"));
                         }
                         if ui.button("Copy path").clicked() {
                             app.pending_copy = Some(dir.display().to_string());
@@ -380,8 +384,8 @@ pub fn pane(app: &mut SlideApp, ui: &mut Ui) {
     ui.add_space(4.0);
     ui.horizontal_wrapped(|ui| {
         ui.spacing_mut().item_spacing = vec2(10.0, 10.0);
-        for starter in deckcraft_engine::templates::starters() {
-            let theme = deckcraft_model::theme::builtin_themes().into_iter().find(|th| th.name == starter.theme);
+        for starter in dais_engine::templates::starters() {
+            let theme = dais_model::theme::builtin_themes().into_iter().find(|th| th.name == starter.theme);
             let (rect, resp) = ui.allocate_exact_size(vec2(w + 16.0, w * 9.0 / 16.0 + 44.0), Sense::click());
             resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, starter.name));
             if resp.hovered() {

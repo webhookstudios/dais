@@ -32,7 +32,7 @@ mod tests_interact;
 #[cfg(test)]
 mod transition_tests;
 
-pub use deckcraft_model::Rgba;
+pub use dais_model::Rgba;
 use serde::{Deserialize, Serialize};
 
 pub use easing::ease;

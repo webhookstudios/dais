@@ -26,8 +26,8 @@ pub fn about(_app: &mut SlideApp, ui: &mut Ui) {
         ui.label("Presentations and slide shows, by Webhook Studios.");
         ui.label("Built on DeckCraft by the ArtCraft Team (MIT OR Apache-2.0). Not affiliated with Microsoft.");
         ui.add_space(6.0);
-        ui.hyperlink_to("Webhook Studios apps", deckcraft_engine::links::APP_PAGE);
-        ui.hyperlink_to("Source on GitHub", deckcraft_engine::links::GITHUB);
+        ui.hyperlink_to("Webhook Studios apps", dais_engine::links::APP_PAGE);
+        ui.hyperlink_to("Source on GitHub", dais_engine::links::GITHUB);
         ui.add_space(6.0);
         ui.label(
             egui::RichText::new("MIT OR Apache-2.0 · © 2026 Webhook Studios · DeckCraft © 2026 ArtCraft Team and contributors")
@@ -39,11 +39,11 @@ pub fn about(_app: &mut SlideApp, ui: &mut Ui) {
 
 /// "Version X.Y.Z" plus, for release builds, the short commit and build date. The version comes
 /// from `[workspace.package] version` (the single source of truth, `cargo xtask version`); the
-/// release workflow sets `DECKCRAFT_BUILD_SHA` / `DECKCRAFT_BUILD_DATE` at build time.
+/// release workflow sets `DAIS_BUILD_SHA` / `DAIS_BUILD_DATE` at build time.
 pub fn version_line() -> String {
     let mut s = format!("Version {}", env!("CARGO_PKG_VERSION"));
-    let sha = option_env!("DECKCRAFT_BUILD_SHA").map(|s| s.get(..9).unwrap_or(s)).filter(|s| !s.is_empty());
-    let date = option_env!("DECKCRAFT_BUILD_DATE").filter(|s| !s.is_empty());
+    let sha = option_env!("DAIS_BUILD_SHA").map(|s| s.get(..9).unwrap_or(s)).filter(|s| !s.is_empty());
+    let date = option_env!("DAIS_BUILD_DATE").filter(|s| !s.is_empty());
     match (sha, date) {
         (Some(sha), Some(date)) => s.push_str(&format!(" ({sha}, {date})")),
         (Some(x), None) | (None, Some(x)) => s.push_str(&format!(" ({x})")),
@@ -97,7 +97,7 @@ mod about_credits_tests {
     /// or Models was open. Click through Contributors, Models and back to About.
     #[test]
     fn about_dialog_tabs_keep_responding() {
-        let mut app = SlideApp::new(deckcraft_engine::Session::with_new(), Services::default());
+        let mut app = SlideApp::new(dais_engine::Session::with_new(), Services::default());
         app.dialog = Some(Dialog::new("about"));
         let mut h = Harness::builder().with_size(egui::vec2(1440.0, 900.0)).with_step_dt(1.0 / 60.0).build_ui_state(
             |ui, app: &mut SlideApp| {

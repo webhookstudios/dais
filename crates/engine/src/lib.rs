@@ -32,16 +32,16 @@ pub mod user_templates;
 
 use std::sync::Arc;
 
-use deckcraft_model::{Presentation, Shape, ShapeId, Slide, SlideId};
+use dais_model::{Presentation, Shape, ShapeId, Slide, SlideId};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 pub use cmd::{CommandInfo, CommandSpec, command_specs, find_command};
-pub use deckcraft_geom as geom;
-pub use deckcraft_media as media;
-pub use deckcraft_model as model;
-pub use deckcraft_pdf as pdf;
-pub use deckcraft_render as render;
+pub use dais_geom as geom;
+pub use dais_media as media;
+pub use dais_model as model;
+pub use dais_pdf as pdf;
+pub use dais_render as render;
 pub use tools::{Mods, PointerEvent, PointerKind, ToolKind};
 
 #[derive(Debug, thiserror::Error)]
@@ -60,8 +60,8 @@ pub enum EngineError {
     Internal(String, String),
 }
 
-impl From<deckcraft_model::ModelError> for EngineError {
-    fn from(e: deckcraft_model::ModelError) -> Self {
+impl From<dais_model::ModelError> for EngineError {
+    fn from(e: dais_model::ModelError) -> Self {
         EngineError::Other(e.to_string())
     }
 }
@@ -128,7 +128,7 @@ impl Target {
 }
 
 /// The handout or notes master edited in that view.
-pub fn page_master(doc: &Presentation, t: Target) -> Option<&Arc<deckcraft_model::Master>> {
+pub fn page_master(doc: &Presentation, t: Target) -> Option<&Arc<dais_model::Master>> {
     match t {
         Target::Handout => doc.handout_master.as_ref(),
         Target::NotesMaster => doc.notes_master.as_ref(),
@@ -136,7 +136,7 @@ pub fn page_master(doc: &Presentation, t: Target) -> Option<&Arc<deckcraft_model
     }
 }
 
-pub fn page_master_mut(doc: &mut Presentation, t: Target) -> Option<&mut Arc<deckcraft_model::Master>> {
+pub fn page_master_mut(doc: &mut Presentation, t: Target) -> Option<&mut Arc<dais_model::Master>> {
     match t {
         Target::Handout => doc.handout_master.as_mut(),
         Target::NotesMaster => doc.notes_master.as_mut(),
@@ -208,7 +208,7 @@ pub struct Composition {
     /// The part the input method is converting, relative to `start` (drawn with a thicker line).
     pub active: Option<(usize, usize)>,
     /// The formatting the composed text is typed with (as `text.insert` would choose).
-    pub props: Option<deckcraft_model::text::RunProps>,
+    pub props: Option<dais_model::text::RunProps>,
     /// The presentation and selection before the composition began.
     pub before: Arc<Presentation>,
     pub before_selection: Selection,
@@ -294,7 +294,7 @@ impl DocState {
         }
     }
     pub fn shape(&self, id: ShapeId) -> Option<&Shape> {
-        deckcraft_model::find_shape(self.shapes(), id)
+        dais_model::find_shape(self.shapes(), id)
     }
     pub fn selected_shapes(&self) -> Vec<&Shape> {
         self.selection.shapes.iter().filter_map(|id| self.shape(*id)).collect()
@@ -302,7 +302,7 @@ impl DocState {
 }
 
 /// The page being edited: the slide size, or the notes size in Handout Master view.
-pub fn page_size(st: &DocState) -> deckcraft_geom::Size {
+pub fn page_size(st: &DocState) -> dais_geom::Size {
     if st.selection.target.is_page_master() { st.doc.notes_size } else { st.doc.slide_size }
 }
 
@@ -361,7 +361,7 @@ pub struct Prefs {
     pub recovery_minutes: f64,
     /// The unit the rulers, the Format pane and the size dialogs show (Preferences); the deck
     /// itself always stores points.
-    pub units: deckcraft_geom::Unit,
+    pub units: dais_geom::Unit,
     /// The design a blank new presentation starts in (a built-in theme name; empty = the first).
     pub default_theme: String,
     /// The slide shape of a new presentation: `widescreen` (16:9) or `standard` (4:3).
@@ -389,7 +389,7 @@ impl Default for Prefs {
             author: "Presenter".into(),
             undo_limit: 500,
             recovery_minutes: 1.0,
-            units: deckcraft_geom::Unit::Inches,
+            units: dais_geom::Unit::Inches,
             default_theme: String::new(),
             default_size: "widescreen".into(),
         }
@@ -468,14 +468,14 @@ pub struct MediaStatus {
 
 /// Clipboard contents copied within the app.
 /// The theme a copy drew with. The colours and the map stay apart, as in
-/// `deckcraft_model::resolve::Ctx::color`: the map renames only `tx1`, `bg1`, `tx2` and `bg2`, and
+/// `dais_model::resolve::Ctx::color`: the map renames only `tx1`, `bg1`, `tx2` and `bg2`, and
 /// a direct `dk1` keeps the theme's colour.
 #[derive(Clone, Debug)]
 pub struct SourceTheme {
     /// The theme's own colours, no colour map applied.
-    pub colors: deckcraft_color::ColorScheme,
+    pub colors: dais_color::ColorScheme,
     pub color_map: Vec<(String, String)>,
-    pub fonts: deckcraft_model::theme::FontScheme,
+    pub fonts: dais_model::theme::FontScheme,
 }
 
 #[derive(Clone, Debug, Default)]
@@ -486,8 +486,8 @@ pub struct Clipboard {
     pub placeholders: Vec<Shape>,
     pub slides: Vec<Slide>,
     /// Media the copied shapes/slides reference.
-    pub media: Vec<deckcraft_model::MediaItem>,
-    pub text: Option<deckcraft_model::TextBody>,
+    pub media: Vec<dais_model::MediaItem>,
+    pub text: Option<dais_model::TextBody>,
     pub plain: String,
     /// The theme the shapes were copied under, for Paste Special › Keep Source Formatting.
     pub source_theme: Option<SourceTheme>,
@@ -507,7 +507,7 @@ pub struct Session {
     /// Format Painter: copied shape/text formatting and whether it stays on (double-click).
     pub painter: Option<(cmd::format::Painted, bool)>,
     /// Animation Painter: copied shape animations and whether it stays on (double-click).
-    pub anim_painter: Option<(Vec<deckcraft_model::anim::Animation>, bool)>,
+    pub anim_painter: Option<(Vec<dais_model::anim::Animation>, bool)>,
     /// Set as Default Shape: the look new shapes get.
     pub default_look: Option<cmd::format::Painted>,
     /// Nesting of commands run by commands: only the outermost one is an undo step and a journal
@@ -840,21 +840,21 @@ fn clamp_selection(st: &mut DocState) {
 pub const UNDO_BYTE_BUDGET: usize = 256 << 20;
 
 /// A rough size of a text body in memory: its paragraphs and runs, at their inline struct sizes.
-fn text_cost(t: &deckcraft_model::text::TextBody) -> usize {
-    use deckcraft_model::text::{Paragraph, Run};
+fn text_cost(t: &dais_model::text::TextBody) -> usize {
+    use dais_model::text::{Paragraph, Run};
     let (para, run) = (std::mem::size_of::<Paragraph>(), std::mem::size_of::<Run>());
     t.paragraphs.iter().map(|p| para + p.runs.iter().map(|r| run + r.text.len()).sum::<usize>()).sum()
 }
 
 /// A rough size of comments in memory, replies included.
-fn comments_cost(cs: &[deckcraft_model::Comment], depth: usize) -> usize {
-    let kids = |c: &deckcraft_model::Comment| if depth < 64 { comments_cost(&c.replies, depth + 1) } else { 0 };
+fn comments_cost(cs: &[dais_model::Comment], depth: usize) -> usize {
+    let kids = |c: &dais_model::Comment| if depth < 64 { comments_cost(&c.replies, depth + 1) } else { 0 };
     cs.iter().map(|c| 256 + c.author.len() + c.initials.len() + c.text.len() + c.date.len() + kids(c)).sum()
 }
 
 /// A rough size of a slide's own data besides its shapes: notes, comments, tags and kept XML,
 /// all copied with the slide when an edit changes it.
-fn slide_extra_cost(s: &deckcraft_model::Slide) -> usize {
+fn slide_extra_cost(s: &dais_model::Slide) -> usize {
     text_cost(&s.notes)
         + comments_cost(&s.comments, 0)
         + s.name.len()
@@ -863,13 +863,13 @@ fn slide_extra_cost(s: &deckcraft_model::Slide) -> usize {
 }
 
 /// A rough size of a shape in memory: the struct, its text and kept XML, its children.
-fn shape_cost(sh: &deckcraft_model::Shape, depth: usize) -> usize {
+fn shape_cost(sh: &dais_model::Shape, depth: usize) -> usize {
     let text: usize = sh.text.as_ref().map_or(0, text_cost);
     let kids: usize = if depth < 64 { sh.children().iter().map(|c| shape_cost(c, depth + 1)).sum() } else { 0 };
     768 + text + sh.raw_ext.as_ref().map_or(0, String::len) + kids
 }
 
-fn shapes_cost(shapes: &[deckcraft_model::Shape]) -> usize {
+fn shapes_cost(shapes: &[dais_model::Shape]) -> usize {
     shapes.iter().map(|s| shape_cost(s, 0)).sum()
 }
 
@@ -877,8 +877,8 @@ fn shapes_cost(shapes: &[deckcraft_model::Shape]) -> usize {
 /// that aren't the same allocations (undo steps share everything an edit didn't touch).
 pub fn undo_cost(doc: &Presentation, newer: &Presentation) -> usize {
     use std::collections::HashSet;
-    let slides: HashSet<*const deckcraft_model::Slide> = newer.slides.iter().map(Arc::as_ptr).collect();
-    let masters: HashSet<*const deckcraft_model::Master> = newer.masters.iter().map(Arc::as_ptr).collect();
+    let slides: HashSet<*const dais_model::Slide> = newer.slides.iter().map(Arc::as_ptr).collect();
+    let masters: HashSet<*const dais_model::Master> = newer.masters.iter().map(Arc::as_ptr).collect();
     let media: HashSet<*const Vec<u8>> = newer.media.iter().map(|m| Arc::as_ptr(&m.data)).collect();
     let mut n = 64 * doc.slides.len();
     for s in doc.slides.iter().filter(|s| !slides.contains(&Arc::as_ptr(s))) {

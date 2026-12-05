@@ -26,7 +26,7 @@ patch to `https://github.com/storytold/craft-libs` revision
 a sibling checkout is unnecessary. Publish and review this shared-library prerequisite
 before publishing the app migration, so fresh CI and release builds can fetch it.
 
-Run `cargo test -p deckcraft-pdf` for export contracts and `cargo xtask ci` for all workspace
+Run `cargo test -p dais-pdf` for export contracts and `cargo xtask ci` for all workspace
 gates. PDF contract tests also run with `wasm-bindgen-test-runner` on
 `wasm32-unknown-unknown`. The `pdf-deps` gate verifies the two writer source pins,
 retained Krilla image/text features and the development-only parser boundary.

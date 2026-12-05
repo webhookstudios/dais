@@ -5,13 +5,11 @@
 //! child rectangle, so the diagram keeps its size and place. Text typed straight into a diagram
 //! shape is read back into the nodes before each regeneration.
 
-use deckcraft_color::SchemeSlot;
-use deckcraft_geom::Xfrm;
-use deckcraft_model::style::{Gradient, GradientShape, GradientStop, Shadow};
-use deckcraft_model::text::{Align, AutoFit, Paragraph, TextBody};
-use deckcraft_model::{
-    ColorRef, ColorTransform, Diagram, DiagramNode, Effects, Fill, Geom, Line, Presentation, Shape, ShapeId, ShapeKind, ShapeStyle,
-};
+use dais_color::SchemeSlot;
+use dais_geom::Xfrm;
+use dais_model::style::{Gradient, GradientShape, GradientStop, Shadow};
+use dais_model::text::{Align, AutoFit, Paragraph, TextBody};
+use dais_model::{ColorRef, ColorTransform, Diagram, DiagramNode, Effects, Fill, Geom, Line, Presentation, Shape, ShapeId, ShapeKind, ShapeStyle};
 use serde_json::{Value, json};
 
 use super::{CommandSpec, NO_ID_SPACE, bad, bool_or, cmd, current_shapes, has_selection, shape_of, str_param, targets, xfrm_of};

@@ -7,11 +7,11 @@
 use std::io::{Cursor, Read, Write};
 use std::sync::Arc;
 
-use deckcraft_color::Rgba;
-use deckcraft_geom::Xfrm;
-use deckcraft_model::anim::{AnimClass, Animation};
-use deckcraft_model::text::{Run, RunKind, RunProps, TextBody};
-use deckcraft_model::{Geom, InkStroke, MediaClip, Presentation, Section, Shape, ShapeId, ShapeKind, Slide, SlideId, defaults};
+use dais_color::Rgba;
+use dais_geom::Xfrm;
+use dais_model::anim::{AnimClass, Animation};
+use dais_model::text::{Run, RunKind, RunProps, TextBody};
+use dais_model::{Geom, InkStroke, MediaClip, Presentation, Section, Shape, ShapeId, ShapeKind, Slide, SlideId, defaults};
 
 fn png(rgb: [u8; 3]) -> Vec<u8> {
     let mut out = Cursor::new(vec![]);
@@ -30,7 +30,7 @@ fn shape(p: &mut Presentation, name: &str, x: f64, y: f64, w: f64, h: f64) -> Sh
 }
 
 fn new_slide(p: &mut Presentation, title: &str) -> Slide {
-    let layout = defaults::layout_of_kind(p, deckcraft_model::LayoutType::TitleOnly).unwrap_or_default();
+    let layout = defaults::layout_of_kind(p, dais_model::LayoutType::TitleOnly).unwrap_or_default();
     let mut s = defaults::new_slide(p, layout).expect("slide");
     if let Some(t) = s.shapes.first_mut() {
         t.text = Some(TextBody::from_text(title));
@@ -150,14 +150,14 @@ fn corpus() -> (Presentation, Vec<u8>, Vec<u8>, Vec<u8>) {
 }
 
 fn round(p: &Presentation) -> Presentation {
-    let bytes = deckcraft_pptx::export(p).expect("export");
-    deckcraft_pptx::import(&bytes).expect("import")
+    let bytes = dais_pptx::export(p).expect("export");
+    dais_pptx::import(&bytes).expect("import")
 }
 
 fn by_name<'a>(p: &'a Presentation, name: &str) -> &'a Shape {
     let mut found = None;
     for s in &p.slides {
-        deckcraft_model::walk(&s.shapes, &mut |x, _| {
+        dais_model::walk(&s.shapes, &mut |x, _| {
             if found.is_none() && x.name == name {
                 found = Some(x);
             }
@@ -189,12 +189,12 @@ fn assert_ink(s: &Shape) {
 #[test]
 fn object_corpus_round_trips() {
     let (p, block, globe, poster) = corpus();
-    let bytes = deckcraft_pptx::export(&p).expect("export");
+    let bytes = dais_pptx::export(&p).expect("export");
     let types = zip_text(&bytes, "[Content_Types].xml");
     assert!(types.contains("model/gltf-binary"), "{types}");
     assert!(zip_has_payload(&bytes, &block), "block model was not written");
     assert!(zip_has_payload(&bytes, &globe), "globe model was not written");
-    let once = deckcraft_pptx::import(&bytes).expect("import");
+    let once = dais_pptx::import(&bytes).expect("import");
     let twice = round(&once);
 
     for q in [&once, &twice] {
@@ -286,7 +286,7 @@ fn ink_and_timing_survive(q: &Presentation) {
 
 /// An exported deck with `parts` added (or replaced) and `edit` applied to every XML part.
 fn with_parts(parts: &[(&str, Vec<u8>)], edit: impl Fn(&str, String) -> String) -> Vec<u8> {
-    let base = deckcraft_pptx::export(&defaults::new_presentation(None)).expect("export");
+    let base = dais_pptx::export(&defaults::new_presentation(None)).expect("export");
     let mut z = zip::ZipArchive::new(Cursor::new(base)).expect("zip");
     let mut out = zip::ZipWriter::new(Cursor::new(Vec::new()));
     let o = zip::write::SimpleFileOptions::default();
@@ -350,7 +350,7 @@ fn an_alternate_content_model_keeps_the_glb_and_its_poster() {
             s
         }
     });
-    let once = deckcraft_pptx::import(&bytes).expect("import");
+    let once = dais_pptx::import(&bytes).expect("import");
     let twice = round(&once);
     for q in [&once, &twice] {
         assert!(q.slides[0].shapes.iter().all(|s| s.name != "Model poster"), "the fallback picture replaced the model");
@@ -381,7 +381,7 @@ fn an_ink_content_part_still_uses_its_fallback_picture() {
             s
         }
     });
-    let p = deckcraft_pptx::import(&bytes).expect("import");
+    let p = dais_pptx::import(&bytes).expect("import");
     assert!(p.slides[0].shapes.iter().all(|s| s.name != "Ink marks"));
     let s = by_name(&p, "Ink poster");
     let ShapeKind::Picture { fill } = &s.kind else { panic!("{:?}", s.kind) };

@@ -1,7 +1,7 @@
 //! Shape geometry: OfficeArt shape types (`MSOSPT`, [MS-ODRAW] §2.4.24) as DrawingML preset
 //! names, and freeform paths from the vertices and segment properties (§2.3.6).
 
-use deckcraft_model::{CustomPath, Geom};
+use dais_model::{CustomPath, Geom};
 
 use crate::draw::{Props, prop};
 
@@ -168,7 +168,7 @@ pub fn is_connector(shape_type: u16) -> bool {
 /// The geometry of a shape: its preset (checked against the presets DeckCraft draws, with a
 /// rounded rectangle's corner carried over), else its freeform path, else a rectangle.
 pub fn geometry(shape_type: u16, props: &Props) -> Geom {
-    if let Some(name) = preset_name(shape_type).filter(|n| deckcraft_geom::preset::build(n, 100.0, 100.0, &[]).is_some()) {
+    if let Some(name) = preset_name(shape_type).filter(|n| dais_geom::preset::build(n, 100.0, 100.0, &[]).is_some()) {
         let mut adj = vec![];
         // A rounded rectangle's corner: a 21600 coordinate in OfficeArt, a 100000 fraction of the
         // shorter side in DrawingML.
@@ -295,10 +295,10 @@ mod tests {
     }
 
     #[test]
-    fn every_mapped_preset_is_one_deckcraft_draws() {
+    fn every_mapped_preset_is_one_dais_draws() {
         for t in 0..=255u16 {
             if let Some(name) = preset_name(t) {
-                assert!(deckcraft_geom::preset::build(name, 100.0, 100.0, &[]).is_some(), "type {t}: {name}");
+                assert!(dais_geom::preset::build(name, 100.0, 100.0, &[]).is_some(), "type {t}: {name}");
             }
         }
     }

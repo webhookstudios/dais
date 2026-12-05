@@ -3,7 +3,7 @@
 //! Escape) gives the window back at once; the abandoned read finishes on its thread and is dropped.
 
 use crate::SlideApp;
-use deckcraft_engine::cmd::file::LoadedFile;
+use dais_engine::cmd::file::LoadedFile;
 use std::sync::mpsc::{Receiver, TryRecvError};
 
 /// A presentation being read on a background thread.
@@ -49,8 +49,8 @@ impl SlideApp {
         {
             let (tx, rx) = std::sync::mpsc::channel();
             let p = path.to_string();
-            let spawned = std::thread::Builder::new().name("deckcraft-open".into()).spawn(move || {
-                let r = deckcraft_engine::cmd::file::read_presentation_file(&p).map_err(|e| e.to_string());
+            let spawned = std::thread::Builder::new().name("dais-open".into()).spawn(move || {
+                let r = dais_engine::cmd::file::read_presentation_file(&p).map_err(|e| e.to_string());
                 let _ = tx.send(r);
             });
             match spawned {
@@ -103,7 +103,7 @@ impl SlideApp {
         let name = o.name();
         let secs = ((crate::now_ms() - o.started_ms) / 1000.0).max(0.0);
         let mut cancel = false;
-        egui::Modal::new(egui::Id::unique("deckcraft-opening")).show(ctx, |ui| {
+        egui::Modal::new(egui::Id::unique("dais-opening")).show(ctx, |ui| {
             ui.set_width(320.0);
             ui.horizontal(|ui| {
                 ui.add(egui::Spinner::new().size(18.0));
@@ -128,14 +128,14 @@ mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used)]
 
     use super::*;
-    use deckcraft_engine::Session;
+    use dais_engine::Session;
 
     fn saved_deck(name: &str, slides: usize) -> String {
         let mut s = Session::with_new();
         for _ in 1..slides {
             s.execute("slide.new", &serde_json::json!({})).unwrap();
         }
-        let path = std::env::temp_dir().join(format!("deckcraft-opening-{}-{name}.deckcraft", std::process::id()));
+        let path = std::env::temp_dir().join(format!("dais-opening-{}-{name}.deckcraft", std::process::id()));
         let path = path.to_string_lossy().to_string();
         s.execute("file.saveAs", &serde_json::json!({"path": path})).unwrap();
         path
@@ -221,7 +221,7 @@ mod tests {
         for _ in 1..slides {
             s.execute("slide.new", &serde_json::json!({})).unwrap();
         }
-        let dir = std::env::temp_dir().join(format!("deckcraft-opening-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("dais-opening-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join(file).to_string_lossy().to_string();
         s.execute("file.saveAs", &serde_json::json!({"path": path})).unwrap();
@@ -233,7 +233,7 @@ mod tests {
     /// `.pps` is a real 97-2003 file (built by `crates/ppt`'s tests), not a `.pptx` under that name.
     #[test]
     fn a_ppsx_from_the_system_starts_the_show() {
-        let legacy = std::env::temp_dir().join(format!("deckcraft-opening-{}", std::process::id())).join("Old talk.pps");
+        let legacy = std::env::temp_dir().join(format!("dais-opening-{}", std::process::id())).join("Old talk.pps");
         std::fs::create_dir_all(legacy.parent().unwrap()).unwrap();
         std::fs::write(&legacy, include_bytes!("../../ppt/tests/fixtures/old-talk.pps")).unwrap();
         for path in [saved_as("Talk.PPSX", 3), legacy.to_string_lossy().to_string()] {

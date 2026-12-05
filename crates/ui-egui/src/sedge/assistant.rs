@@ -146,7 +146,7 @@ impl Service {
 const SYSTEM: &str = "You are the Assistant inside Dais, a presentation app. You help the user plan, write, design, review and change the slide deck that is open.
 
 How to work:
-- Call read_presentation to see the deck before you comment on it or change it, and read_slide for a slide's shapes, text and notes. Slides are numbered from 0.
+- Call read_presentation to see the deck before you comment on it or change it, and read_slide for a slide's shapes, text and notes. Tools and commands number slides from 0, but people count from 1: when the user says slide 3, use index 2, and call it slide 3 when you talk to them.
 - To change the deck, call propose_changes. Each change has a plain-language explanation of what it will do and why, and the steps that do it. The user sees the explanations first and applies or rejects the changes, so write them for someone who is not technical.
 - Steps are Dais commands that act on the current slide. Start with slide.go {\"index\": n} to work on slide n. slide.new {\"title\": ..., \"body\": ..., \"layout\": ...} adds a slide after the current one; text.set {\"id\": shape id, \"text\": ...} replaces a shape's text; slide.notes {\"text\": ...} sets the speaker notes; shape.altText {\"ids\": [shape id], \"text\": ...} sets alt text; slide.layout, design.theme and transition commands change the look. Call list_commands to find other commands (shapes, tables, charts, animations, transitions, designs) and their parameters.
 - Every applied proposal is one undo step. After the user rejects changes, ask what they would like instead; do not propose the same changes again.
@@ -563,6 +563,17 @@ fn read_turn(service: &Service, response: &Value) -> Turn {
                     (id, name, input)
                 })
                 .collect();
+            let (texts, calls) = match (calls.is_empty(), message["content"].as_str().and_then(text_call)) {
+                (true, Some((name, input))) => {
+                    // A small local model that types its tool call as text: run it as a real call,
+                    // and record it in the history the way the service would have.
+                    let id = "text-call-1".to_owned();
+                    message["content"] = json!("");
+                    message["tool_calls"] = json!([{"id": id, "type": "function", "function": {"name": name, "arguments": input.to_string()}}]);
+                    (Vec::new(), vec![(id, name, Ok(input))])
+                }
+                _ => (texts, calls),
+            };
             let stop = match choice["finish_reason"].as_str() {
                 _ if !calls.is_empty() => Stop::Tools,
                 Some("length") => Stop::TooLong,
@@ -646,6 +657,33 @@ pub(crate) fn tick(app: &mut SlideApp, ctx: &egui::Context) {
         Stop::Done => {}
         Stop::Tools => dispatch_turn_tools(app, &mut st, turn.calls),
     }
+}
+
+/// A tool call written out as the reply's text (`{"name": ..., "arguments": {...}}`, maybe inside a
+/// code fence), as small local models often do. A Dais command named directly becomes a
+/// one-step proposal, so it still waits for Apply. Anything else is ordinary text.
+fn text_call(content: &str) -> Option<(String, Value)> {
+    let t = content.trim();
+    let t = t.strip_prefix("```json").or_else(|| t.strip_prefix("```")).map_or(t, |r| r.trim_end().trim_end_matches("```")).trim();
+    let v: Value = serde_json::from_str(t).ok()?;
+    let name = v["name"].as_str()?.trim().to_owned();
+    let args = match v.get("arguments").or_else(|| v.get("parameters")) {
+        Some(Value::String(s)) => serde_json::from_str(s).ok()?,
+        Some(a @ Value::Object(_)) => a.clone(),
+        None => json!({}),
+        Some(_) => return None,
+    };
+    if super::assistant_tools::tools_schema().as_array()?.iter().any(|d| d["name"] == name.as_str()) {
+        return Some((name, args));
+    }
+    let label = dais_engine::cmd::find_command(&name)?.label.to_owned();
+    // Show what the step will write, so the user can judge it before applying.
+    let words = ["text", "title", "name"].iter().find_map(|k| args[*k].as_str()).map(str::trim).filter(|t| !t.is_empty());
+    let explanation = words.map_or_else(|| format!("{label} ({name})"), |t| format!("{label}: \u{201c}{t}\u{201d}"));
+    Some((
+        "propose_changes".to_owned(),
+        json!({"summary": label, "changes": [{"explanation": explanation, "steps": [{"command": name, "params": args}]}]}),
+    ))
 }
 
 fn dispatch_turn_tools(app: &mut SlideApp, st: &mut State, calls: Vec<(String, String, Result<Value, String>)>) {
@@ -1315,6 +1353,25 @@ mod tests {
         for id in ["c2", "c3"] {
             assert!(tools.iter().any(|m| m["tool_call_id"] == id && m["content"].as_str().is_some_and(|c| c.starts_with("Error"))), "{id}");
         }
+    }
+
+    #[test]
+    fn a_command_typed_as_text_waits_for_apply_like_a_real_call() {
+        // Small local models often write the call as the reply's text.
+        let mut a = app();
+        let ctx = egui::Context::default();
+        let shared = shared(&ctx);
+        shared.lock().unwrap().service = Service::Other { provider: "other", address: LOCAL_ADDRESS.into(), model: "qwen".into() };
+        let text = "```json\n{\"name\": \"slide.new\", \"arguments\": {\"title\": \"Next\"}}\n```";
+        answer(&shared, json!({"choices": [{"finish_reason": "stop", "message": {"role": "assistant", "content": text}}]}));
+        tick(&mut a, &ctx);
+        let before = slides(&a);
+        let mut st = shared.lock().unwrap();
+        assert!(st.approval.is_some(), "the typed call became a proposal");
+        decide(&mut a, &mut st, true);
+        assert!(slides(&a) > before);
+        assert!(text_call("Here is {\"name\": \"slide.new\"} in a sentence").is_none());
+        assert!(text_call("{\"name\": \"file.save\", \"arguments\": {}}").is_some_and(|(n, _)| n == "propose_changes"));
     }
 
     #[test]

@@ -87,6 +87,47 @@ pub fn file_len(_path: &str) -> Option<u64> {
     None
 }
 
+/// One entry of a folder listing.
+pub struct DirEntry {
+    pub path: std::path::PathBuf,
+    pub is_file: bool,
+    /// Seconds since the Unix epoch the entry last changed (0 when unknown).
+    pub modified: u64,
+}
+
+/// The entries of the folder at `path`, inside the automation read root when there is one.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn list_dir(path: &std::path::Path) -> Result<Vec<DirEntry>, String> {
+    crate::file_access::check_read(&path.to_string_lossy())?;
+    let entries = std::fs::read_dir(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    Ok(entries
+        .flatten()
+        .map(|e| {
+            let meta = e.metadata().ok();
+            let modified =
+                meta.as_ref().and_then(|m| m.modified().ok()).and_then(|m| m.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs());
+            DirEntry { path: e.path(), is_file: meta.is_some_and(|m| m.is_file()), modified }
+        })
+        .collect())
+}
+
+#[cfg(target_arch = "wasm32")]
+pub fn list_dir(path: &std::path::Path) -> Result<Vec<DirEntry>, String> {
+    Err(format!("{}: folders can't be read on the web", path.display()))
+}
+
+/// Make the folder at `path` and its parents, inside the automation write root when there is one.
+#[cfg(not(target_arch = "wasm32"))]
+pub fn create_dir_all(path: &std::path::Path) -> Result<(), String> {
+    crate::file_access::check_write_path(path)?;
+    std::fs::create_dir_all(path).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+#[cfg(target_arch = "wasm32")]
+pub fn create_dir_all(path: &std::path::Path) -> Result<(), String> {
+    Err(format!("{}: folders can't be made on the web", path.display()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -221,10 +221,10 @@ fn picture_options_and_theme_are_one_step() {
     assert_eq!(theme_name(&s), "Boardroom");
     let mark = s.active().unwrap().doc.slides[1].raw_ext.clone().unwrap_or_default();
     assert!(mark.contains("gray=1"), "{mark}");
-    assert!(mark.contains("theme=Harbor"), "{mark}");
+    assert!(mark.contains("theme=Boardroom"), "{mark}");
     assert_eq!(s.active().unwrap().doc.slides[1].name, "Photo Album");
     s.execute("edit.undo", &json!({})).unwrap();
-    assert_eq!(theme_name(&s), "Sedge");
+    assert_eq!(theme_name(&s), "Plain");
     assert_eq!(n_slides(&s), 1);
 }
 
@@ -243,7 +243,7 @@ fn unknown_theme_and_a_plain_slide_change_nothing() {
     assert!(s.execute("insert.photoAlbumEdit", &json!({"pictures": [pic("b.png")], "layout": "2"})).is_err());
     assert_eq!(n_slides(&s), before + 1);
     assert_eq!(pictures(&s, 1).len(), 1);
-    assert_eq!(theme_name(&s), "Sedge");
+    assert_eq!(theme_name(&s), "Plain");
 }
 
 #[test]

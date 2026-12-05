@@ -1,17 +1,20 @@
-DeckCraft
+Dais
+Copyright (c) 2026 Webhook Studios.
+Based on DeckCraft:
 Copyright (c) 2026 ArtCraft Team and the DeckCraft contributors.
 Licensed under the MIT License or the Apache License, Version 2.0, at your option
 (LICENSE-MIT, LICENSE-APACHE).
 
-The ArtCraft name, wordmark and logos in docs/brand/ are trademarks of the ArtCraft Team. They are
-not open source and are not covered by the license above; their terms are in
-docs/brand/LICENSE-brand.txt.
+Dais is an independent project by Webhook Studios. It does not use the ArtCraft name, wordmark or
+logos, and it is not affiliated with or endorsed by the ArtCraft Team.
 
 Third-party material
 
 This product bundles third-party material under its own licenses, listed below. The per-file
 list (author, source, license) is in ATTRIBUTION.md.
 
+- Public Sans (assets/fonts/PublicSans-*.ttf) — SIL Open Font License 1.1. See assets/fonts/OFL-PublicSans.txt.
+- Young Serif (assets/fonts/YoungSerif-Regular.ttf) — SIL Open Font License 1.1. See assets/fonts/OFL-YoungSerif.txt.
 - Ubuntu Light (via the epaint_default_fonts crate) — Ubuntu Font Licence 1.0.
 - Hack, Noto Emoji and the egui emoji icon font (via epaint_default_fonts) — MIT, Bitstream Vera,
   OFL-1.1.

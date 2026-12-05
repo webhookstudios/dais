@@ -68,8 +68,8 @@ pub struct Theme {
 impl Default for Theme {
     fn default() -> Self {
         builtin_themes().into_iter().next().unwrap_or_else(|| Theme {
-            name: "Sedge".into(),
-            colors: ColorScheme::new("Sedge", [Rgba::BLACK; 12]),
+            name: "Plain".into(),
+            colors: ColorScheme::new("Plain", [Rgba::BLACK; 12]),
             fonts: FontScheme::default(),
             format: FormatScheme::default(),
             raw_extra: None,
@@ -119,7 +119,7 @@ pub fn default_format() -> FormatScheme {
         })
     };
     FormatScheme {
-        name: "Sedge".into(),
+        name: "Standard".into(),
         fills: vec![Fill::solid(ph()), grad(110000, 92000), grad(105000, 80000)],
         lines: vec![Line::solid(ph(), 0.75), Line::solid(ph(), 1.0), Line::solid(ph(), 1.5)],
         effects: vec![
@@ -191,6 +191,13 @@ pub fn builtin_themes() -> Vec<Theme> {
     // Dais's own designs (see `designs.rs` for their art): business, education and creative.
     // A dark design swaps its dark and light colours, so text stays `tx1` on a `bg1` background.
     vec![
+        // Blank presentations: white slides, no art.
+        t(
+            "Plain",
+            scheme("Plain", ["000000", "FFFFFF", "1E2B3C", "EDEBE7", "2E6FD8", "F26B1D", "2EA36F", "8A5CD8", "D83F6B", "E3B21C", "2E6FD8", "7A5BA6"]),
+            "Inter",
+            "Inter",
+        ),
         t(
             "Sedge",
             scheme("Sedge", ["1E2B26", "FFFFFF", "1D4A43", "F4F2EA", "247268", "C9A23A", "4C8A4A", "8FA88E", "B5603A", "5B7D9A", "247268", "6B5B95"]),

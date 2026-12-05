@@ -193,7 +193,7 @@ fn new_tiles_keep_the_right_margin_in_a_narrow_window() {
     );
     h.state_mut().run("app.backstage", json!({"page": "new"})).unwrap();
     h.run_steps(3);
-    let tiles = ["DeckCraft", "Harbor", "Ember", "Meadow", "Nocturne", "Paper", "Briefing"];
+    let tiles = ["DeckCraft", "Boardroom", "Studio", "Chalkboard", "Prism", "Notebook", "Briefing"];
     for label in tiles {
         let r = h.get_by_label(label).rect();
         assert!(r.right() <= 1000.0 - 36.0, "{label} ends at {}, inside the 36pt right margin", r.right());
@@ -209,7 +209,7 @@ fn new_template_opens_a_starter_deck() {
     h.get_by_label("Briefing").click();
     h.run_steps(3);
     let doc = &h.state().session.active().unwrap().doc;
-    assert_eq!(doc.masters[0].theme.name, "Harbor");
+    assert_eq!(doc.masters[0].theme.name, "Boardroom");
     assert_eq!(doc.slides[0].title(), "Weekly briefing");
     assert_eq!(doc.slides.len(), 5);
     assert!(h.state().backstage.is_none(), "the starter deck shows");

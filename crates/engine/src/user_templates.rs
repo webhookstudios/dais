@@ -23,7 +23,7 @@ fn documents_dir() -> Option<PathBuf> {
     let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE")).map(PathBuf::from)?;
     if cfg!(all(unix, not(target_os = "macos"))) {
         let config = std::env::var_os("XDG_CONFIG_HOME").map_or_else(|| home.join(".config"), PathBuf::from);
-        if let Ok(text) = std::fs::read_to_string(config.join("user-dirs.dirs")) {
+        if let Some(text) = crate::io::read_file(&config.join("user-dirs.dirs").to_string_lossy()).ok().and_then(|b| String::from_utf8(b).ok()) {
             for line in text.lines() {
                 if let Some(v) = line.trim().strip_prefix("XDG_DOCUMENTS_DIR=") {
                     let v = v.trim().trim_matches('"');
@@ -51,9 +51,9 @@ pub fn folder() -> Option<PathBuf> {
 }
 
 /// Make the folder when it is missing; the folder.
-pub fn ensure_folder() -> std::io::Result<PathBuf> {
-    let dir = folder().ok_or_else(|| std::io::Error::other("this computer has no home folder for templates"))?;
-    std::fs::create_dir_all(&dir)?;
+pub fn ensure_folder() -> Result<PathBuf, String> {
+    let dir = folder().ok_or_else(|| "this computer has no home folder for templates".to_string())?;
+    crate::io::create_dir_all(&dir)?;
     Ok(dir)
 }
 
@@ -65,19 +65,16 @@ pub fn is_template_file(path: &Path) -> bool {
 /// The template files in `dir`, sorted by name. Hidden files, folders and other file types are
 /// left out; a missing or unreadable folder lists nothing.
 pub fn list(dir: &Path) -> Vec<UserTemplate> {
-    let Ok(entries) = std::fs::read_dir(dir) else { return vec![] };
-    let mut out: Vec<UserTemplate> = entries
-        .flatten()
+    let mut out: Vec<UserTemplate> = crate::io::list_dir(dir)
+        .unwrap_or_default()
+        .into_iter()
         .filter_map(|e| {
-            let path = e.path();
-            let meta = e.metadata().ok()?;
-            let hidden = e.file_name().to_string_lossy().starts_with('.');
-            if hidden || !meta.is_file() || !is_template_file(&path) {
+            let hidden = e.path.file_name()?.to_string_lossy().starts_with('.');
+            if hidden || !e.is_file || !is_template_file(&e.path) {
                 return None;
             }
-            let modified = meta.modified().ok().and_then(|m| m.duration_since(std::time::UNIX_EPOCH).ok()).map_or(0, |d| d.as_secs());
-            let name = path.file_stem()?.to_string_lossy().to_string();
-            Some(UserTemplate { name, path, modified })
+            let name = e.path.file_stem()?.to_string_lossy().to_string();
+            Some(UserTemplate { name, path: e.path, modified: e.modified })
         })
         .collect();
     out.sort_by_key(|t| t.name.to_lowercase());

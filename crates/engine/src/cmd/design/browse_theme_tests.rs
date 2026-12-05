@@ -137,21 +137,21 @@ fn effect_scheme_replaces_format_and_keeps_colours_and_fonts() {
     let mut s = crate::Session::with_new();
     let listed = s.execute("design.themes", &json!({})).unwrap();
     let names: Vec<String> = listed["effectSchemes"].as_array().unwrap().iter().filter_map(|v| v.as_str().map(str::to_string)).collect();
-    assert_eq!(names, ["DeckCraft", "Soft", "Crisp", "Lift", "Glow", "Plain"]);
+    assert_eq!(names, ["Standard", "Soft", "Crisp", "Lift", "Glow", "Plain"]);
 
     let n = undo_len(&s);
-    s.execute("design.effects", &json!({"name": "DeckCraft"})).unwrap();
+    s.execute("design.effects", &json!({"name": "Standard"})).unwrap();
     assert_eq!(undo_len(&s), n, "the scheme already on the theme is not an undo step");
     let err = s.execute("design.effects", &json!({"name": "Office"})).unwrap_err().to_string();
     assert!(err.contains("no effect scheme"), "{err}");
     assert!(s.execute("design.effects", &json!({})).is_err());
     assert_eq!(undo_len(&s), n);
 
-    s.execute("design.theme", &json!({"name": "Harbor"})).unwrap();
+    s.execute("design.theme", &json!({"name": "Boardroom"})).unwrap();
     let before = s.doc().unwrap().doc.masters[0].theme.clone();
     s.execute("design.effects", &json!({"name": "soft"})).unwrap();
     let theme = s.doc().unwrap().doc.masters[0].theme.clone();
-    assert_eq!(theme.name, "Harbor");
+    assert_eq!(theme.name, "Boardroom");
     assert_eq!(theme.colors, before.colors);
     assert_eq!(theme.fonts, before.fonts);
     assert_eq!(theme.format.name, "Soft");

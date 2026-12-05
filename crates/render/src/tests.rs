@@ -1517,7 +1517,7 @@ fn table_body_text_is_dark_on_the_tinted_cells_of_a_dark_theme() {
         let darkest = (143..177).flat_map(|y| (203..297).map(move |x| (x, y))).map(|(x, y)| lum(x, y)).fold(1.0_f64, f64::min);
         (fill, darkest)
     };
-    for theme in ["Nocturne", "Harbor"] {
+    for theme in ["Prism", "Boardroom"] {
         let (fill, darkest) = fill_and_darkest(theme);
         assert!(fill > 0.4, "{theme}: the body cell's fill is a light tint, luminance {fill}");
         assert!(
@@ -3201,11 +3201,11 @@ fn chart_text_follows_the_theme_when_it_has_no_colour_of_its_own() {
     let count = |img: &Image, f: &dyn Fn(u32) -> bool| {
         (200..760u32).flat_map(|x| (4..70u32).map(move |y| (x, y))).filter(|(x, y)| f(lum(img.pixel(*x, *y)))).count()
     };
-    let (dark_bare, dark_titled) = (draw("Nocturne", None), draw("Nocturne", Some("Quarterly revenue")));
+    let (dark_bare, dark_titled) = (draw("Prism", None), draw("Prism", Some("Quarterly revenue")));
     assert!(lum(dark_bare.pixel(5, 5)) < 60, "Nocturne's slide is dark: {:?}", dark_bare.pixel(5, 5));
     let light_ink = count(&dark_titled, &|l| l > 200) as i64 - count(&dark_bare, &|l| l > 200) as i64;
     assert!(light_ink > 100, "the title is light on a dark theme (light pixels added: {light_ink})");
-    let (light_bare, light_titled) = (draw("Harbor", None), draw("Harbor", Some("Quarterly revenue")));
+    let (light_bare, light_titled) = (draw("Boardroom", None), draw("Boardroom", Some("Quarterly revenue")));
     assert!(lum(light_bare.pixel(5, 5)) > 200, "Harbor's slide is light: {:?}", light_bare.pixel(5, 5));
     // 595959 has luminance 89: dark, but not black.
     let dark_ink = count(&light_titled, &|l| l < 120) as i64 - count(&light_bare, &|l| l < 120) as i64;

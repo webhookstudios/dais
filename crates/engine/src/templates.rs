@@ -306,7 +306,7 @@ mod tests {
     #[test]
     fn search_matches_name_summary_and_theme() {
         assert_eq!(matching("ridge").iter().map(|t| t.name).collect::<Vec<_>>(), vec!["Field Notes"]);
-        assert_eq!(matching("nocturne").iter().map(|t| t.name).collect::<Vec<_>>(), vec!["Evening Talk"]);
+        assert_eq!(matching("prism").iter().map(|t| t.name).collect::<Vec<_>>(), vec!["Evening Talk"]);
         assert_eq!(matching("").len(), starters().len());
         assert!(matching("facet").is_empty());
     }

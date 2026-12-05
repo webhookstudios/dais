@@ -78,7 +78,7 @@ fn colors_dialog_apply_and_reject() {
     match &s.ui_requests[0] {
         UiRequest::Dialog { id, params } => {
             assert_eq!(id, "themeColors");
-            assert_eq!(params["name"], "Sedge");
+            assert_eq!(params["name"], "Plain");
             let colors = params["colors"].as_object().unwrap();
             assert_eq!(colors.len(), 12);
             assert_eq!(colors["accent1"].as_str().unwrap(), format!("#{}", original.get(SchemeSlot::Accent1).hex()));
@@ -310,7 +310,7 @@ fn background_all_applies_to_master_and_new_slides_inherit() {
     let mut s = Session::with_new();
     s.execute("file.new", &json!({"theme": "Prism"})).unwrap();
     let s0 = s.execute("slide.inspect", &json!({"index": 0})).unwrap();
-    assert_eq!(s0["background"], "#121826");
+    assert_eq!(s0["background"], "#120F24");
 
     let n = undo_len(&s);
     s.execute("design.background", &json!({"color": "#0D0D0D", "all": true})).unwrap();
@@ -340,7 +340,7 @@ fn background_all_applies_to_master_and_new_slides_inherit() {
     assert_eq!(s.doc().unwrap().doc.slides.len(), 1);
     s.execute("edit.undo", &json!({})).unwrap(); // undos design.background
     let s0_reverted = s.execute("slide.inspect", &json!({"index": 0})).unwrap();
-    assert_eq!(s0_reverted["background"], "#121826");
+    assert_eq!(s0_reverted["background"], "#120F24");
 }
 
 #[test]

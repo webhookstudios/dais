@@ -1,4 +1,4 @@
-//! `window.deckcraft`: the page command API (`craft-web-api`, storytold/craft-libs#413) over the
+//! `window.dais`: the page command API (`craft-web-api`, storytold/craft-libs#413) over the
 //! app's own control channel, the one the desktop control server drives (`docs/control-protocol.md`).
 //!
 //! The crate owns the JavaScript side (`request`, `execute`, `commands`, `docInspect`, `uiInspect`,
@@ -70,8 +70,8 @@ mod web {
     /// The app id in `window.<app>`.
     const APP: &str = "dais";
 
-    /// Give the app its control queue and put `window.deckcraft` on the page. An existing
-    /// `window.deckcraft` keeps the functions it already has.
+    /// Give the app its control queue and put `window.dais` on the page. An existing
+    /// `window.dais` keeps the functions it already has.
     pub fn install(app: &mut SlideApp, ctx: egui::Context) {
         let (queue, requests) = channel::<ControlRequest>();
         app.control_rx = Some(requests);

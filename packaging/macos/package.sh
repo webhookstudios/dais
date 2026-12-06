@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build, sign and (optionally) notarize the macOS release artifacts:
 #
-#   $DIST/deckcraft-<version>-macos-<arch>.dmg          Dais.app on a drag-to-Applications DMG
+#   $DIST/dais-<version>-macos-<arch>.dmg          Dais.app on a drag-to-Applications DMG
 #   $DIST/dais-cli-<version>-macos-<arch>.zip      the headless CLI
 #
 # Usage: packaging/macos/package.sh [--arch universal|aarch64|x86_64] [--skip-build]
@@ -40,7 +40,7 @@ IDENTITY="${MACOS_SIGN_IDENTITY:--}"
 SHORT_VERSION="${VERSION%%-*}"
 WORK="$CARGO_TARGET_DIR/macos-package"
 APP="$WORK/Dais.app"
-DMG="$DIST/deckcraft-$VERSION-macos-$ARCH.dmg"
+DMG="$DIST/dais-$VERSION-macos-$ARCH.dmg"
 CLI_ZIP="$DIST/dais-cli-$VERSION-macos-$ARCH.zip"
 
 NOTARIZE=0
@@ -63,7 +63,7 @@ fi
 
 rm -rf "$WORK"
 mkdir -p "$WORK/bin"
-for bin in deckcraft dais-cli; do
+for bin in dais dais-cli; do
   inputs=()
   for t in "${TARGETS[@]}"; do inputs+=("$CARGO_TARGET_DIR/$t/release/$bin"); done
   lipo -create -output "$WORK/bin/$bin" "${inputs[@]}"
@@ -117,7 +117,7 @@ echo "==> assembling $APP"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 # Executable and icon carry the display name (CFBundleExecutable / CFBundleIconFile).
 cp "$WORK/bin/dais" "$APP/Contents/MacOS/Dais"
-cp "$ROOT/assets/app-icon/deckcraft.icns" "$APP/Contents/Resources/Dais.icns"
+cp "$ROOT/assets/app-icon/dais.icns" "$APP/Contents/Resources/Dais.icns"
 # The licences and README, as in the CLI zip, plus the licences of the embedded craft-fonts
 # fonts when built with CRAFT_FONTS_DIR. Before signing, so the seal covers them.
 copy_docs "$APP/Contents/Resources"

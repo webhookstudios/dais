@@ -3,24 +3,24 @@
 # exports VERSION and NFPM_ARCH.
 #
 #   nfpm package -f packaging/linux/nfpm.yaml -p deb -t dist/release/
-name: deckcraft
+name: dais
 arch: ${NFPM_ARCH}
 platform: linux
 version: ${VERSION}
 # semver: 0.2.0-rc.1 becomes 0.2.0~rc.1 in deb/rpm, so pre-releases sort before the release.
 version_schema: semver
 release: 1
-section: editors
+section: misc
 priority: optional
 maintainer: ${DAIS_MAINTAINER}
-vendor: Learning Machines LLC
-homepage: https://getartcraft.com/apps/dais
+vendor: Webhook Studios
+homepage: https://github.com/webhookstudios/dais
 license: MIT OR Apache-2.0
 description: |-
-  Open-source, native presentation app that works the way PowerPoint users
-  expect. Themes, layouts, shapes, pictures, tables, charts, transitions and
-  animations; opens and saves PowerPoint (.pptx) files; full-screen slide show
-  with presenter view; GPU rendering (wgpu).
+  Open-source, native presentation app by Webhook Studios. Ten designs, your
+  own templates folder, shapes, pictures, tables, charts, transitions and
+  animations; opens and saves .pptx files; full-screen slide show with
+  presenter view; an optional AI Assistant; GPU rendering (wgpu).
   Includes dais-cli, a headless renderer and command runner.
 
 # The binaries link only glibc and libgcc_s directly. Windowing (X11/Wayland, xkbcommon) and the
@@ -58,8 +58,8 @@ overrides:
       - xdg-desktop-portal
 
 contents:
-  - src: ${STAGE}/usr/bin/deckcraft
-    dst: /usr/bin/deckcraft
+  - src: ${STAGE}/usr/bin/dais
+    dst: /usr/bin/dais
     file_info: { mode: 0755 }
   - src: ${STAGE}/usr/bin/dais-cli
     dst: /usr/bin/dais-cli

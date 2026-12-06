@@ -1,7 +1,7 @@
 //! The host bridge, for pages that embed DeckCraft and keep its files (a Nextcloud app, a personal
 //! file server). The messages and the two transports are `craft-web-host`'s
 //! (storytold/craft-libs), the same contract as the other Craft apps' bridges, with the
-//! `dais:` prefix. This module is DeckCraft's part of it.
+//! `dais:` prefix. This module is Dais's part of it.
 //!
 //! - `?host=parent` (an `<iframe>`) talks to the same-origin parent over `postMessage`;
 //!   `data-host="page"` on the canvas (the page's own document, no iframe) uses DOM

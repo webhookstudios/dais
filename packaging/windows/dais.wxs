@@ -3,22 +3,22 @@
   <?ifndef HasCraftFontLicences ?>
   <?define HasCraftFontLicences=0 ?>
   <?endif?>
-  <Package Name="Dais" Manufacturer="Learning Machines LLC" Version="$(var.Version)" UpgradeCode="6F9C69E7-7825-40D2-BF26-C274DA676425" Scope="perUserOrMachine" Compressed="yes" Language="1033">
-    <SummaryInformation Description="Dais presentations and slide shows" Manufacturer="Learning Machines LLC" />
+  <Package Name="Dais" Manufacturer="Webhook Studios" Version="$(var.Version)" UpgradeCode="A10E4C34-3B5C-488A-AD77-98424ABB2CA7" Scope="perUserOrMachine" Compressed="yes" Language="1033">
+    <SummaryInformation Description="Dais presentations and slide shows" Manufacturer="Webhook Studios" />
     <?include $(sys.SOURCEFILEDIR)install-policy.wxi?>
     <!-- Same-version upgrades let successive pre-releases of one X.Y.Z replace each other
          (MSI versions are numeric, so 1.2.3-rc.1 and 1.2.3-rc.2 are both 1.2.3). -->
     <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of Dais is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
-    <Icon Id="DeckcraftIcon.ico" SourceFile="$(var.IconPath)" />
-    <Property Id="ARPPRODUCTICON" Value="DeckcraftIcon.ico" />
-    <Property Id="ARPURLINFOABOUT" Value="https://getartcraft.com/apps/dais" />
-    <Property Id="ARPURLUPDATEINFO" Value="https://getartcraft.com/apps/dais" />
-    <Property Id="ARPHELPLINK" Value="https://discord.gg/artcraft" />
+    <Icon Id="DaisIcon.ico" SourceFile="$(var.IconPath)" />
+    <Property Id="ARPPRODUCTICON" Value="DaisIcon.ico" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/webhookstudios/dais" />
+    <Property Id="ARPURLUPDATEINFO" Value="https://github.com/webhookstudios/dais" />
+    <Property Id="ARPHELPLINK" Value="https://github.com/webhookstudios/dais/issues" />
 
     <StandardDirectory Id="ProgramFiles6432Folder">
-      <Directory Id="CraftSuiteFolder" Name="ArtCraft">
+      <Directory Id="CraftSuiteFolder" Name="Webhook Studios">
         <Directory Id="INSTALLFOLDER" Name="Dais" />
       </Directory>
     </StandardDirectory>
@@ -28,7 +28,7 @@
       <?if $(var.HasCraftFontLicences) = 1 ?>
       <ComponentGroupRef Id="CraftFontLicences" />
       <?endif?>
-      <ComponentGroupRef Id="DeckcraftFiles" />
+      <ComponentGroupRef Id="DaisFiles" />
     </Feature>
   <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
     <UI>
@@ -43,10 +43,10 @@
       <Files Include="$(var.DocsDir)\**" />
     </ComponentGroup>
     <?endif?>
-    <ComponentGroup Id="DeckcraftFiles" Directory="INSTALLFOLDER">
-      <Component Id="DeckcraftApp" Guid="D87EA444-41A4-4C19-922E-66D1A29461FF">
-        <File Id="DeckcraftNotice" Source="$(var.BinDir)\NOTICE" KeyPath="no" />
-        <File Id="DeckcraftExe" Source="$(var.BinDir)\dais.exe" KeyPath="yes">
+    <ComponentGroup Id="DaisFiles" Directory="INSTALLFOLDER">
+      <Component Id="DaisApp" Guid="53727DA9-AB6B-4DC2-92F1-C7C4646C5CCB">
+        <File Id="DaisNotice" Source="$(var.BinDir)\NOTICE" KeyPath="no" />
+        <File Id="DaisExe" Source="$(var.BinDir)\dais.exe" KeyPath="yes">
           <!-- No Icon here, so the shortcut shows the icon embedded in dais.exe (build.rs). An
                MSI Icon is cached under %APPDATA%\Microsoft\Installer\{ProductCode}\, and every
                update is a major upgrade with a new ProductCode that deletes the old folder. A
@@ -58,15 +58,15 @@
         </File>
 
         <!-- .deckcraft: Dais's own format. -->
-        <ProgId Id="Dais.Presentation" Description="Dais Presentation" Icon="DeckcraftExe" IconIndex="0">
+        <ProgId Id="Dais.Presentation" Description="Dais Presentation" Icon="DaisExe" IconIndex="0">
           <Extension Id="deckcraft" ContentType="application/x-deckcraft">
-            <Verb Id="open" Command="Open" TargetFile="DeckcraftExe" Argument="&quot;%1&quot;" />
+            <Verb Id="open" Command="Open" TargetFile="DaisExe" Argument="&quot;%1&quot;" />
           </Extension>
         </ProgId>
 
-        <!-- "Open with" for PowerPoint formats, without becoming the default. -->
+        <!-- "Open with" for .pptx and older slide formats, without becoming the default. -->
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\dais.exe" Name="FriendlyAppName" Value="Dais" Type="string" />
-        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\dais.exe\shell\open\command" Value="&quot;[#DeckcraftExe]&quot; &quot;%1&quot;" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Classes\Applications\dais.exe\shell\open\command" Value="&quot;[#DaisExe]&quot; &quot;%1&quot;" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\dais.exe\SupportedTypes" Name=".deckcraft" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\dais.exe\SupportedTypes" Name=".pptx" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\Applications\dais.exe\SupportedTypes" Name=".potx" Value="" Type="string" />
@@ -81,12 +81,12 @@
         <RegistryValue Root="HKMU" Key="Software\Classes\.pot\OpenWithProgids" Name="Dais.Presentation" Value="" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\Classes\.pps\OpenWithProgids" Name="Dais.Presentation" Value="" Type="string" />
 
-        <RegistryValue Root="HKMU" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\dais.exe" Value="[#DeckcraftExe]" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\dais.exe" Value="[#DaisExe]" Type="string" />
       <RegistryValue Root="HKMU" Key="Software\Dais" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" />
       </Component>
 
-      <Component Id="DeckcraftCli">
-        <File Id="DeckcraftCliExe" Source="$(var.BinDir)\dais-cli.exe" KeyPath="yes" />
+      <Component Id="DaisCli">
+        <File Id="DaisCliExe" Source="$(var.BinDir)\dais-cli.exe" KeyPath="yes" />
       </Component>
     </ComponentGroup>
   </Fragment>

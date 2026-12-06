@@ -127,7 +127,15 @@ pub(super) fn insert(app: &mut SlideApp, ui: &mut Ui) {
         big(app, ui, Icon::Symbol, "Symbol", "app.dialog", json!({"id": "symbol"}));
     });
     group(ui, |ui| {
-        big(app, ui, Icon::Video, "Video", "app.insertVideoDialog", json!({}));
+        let r = big_button(ui, Icon::Video, "Video", enabled(app, "insert.video"));
+        egui::Popup::menu(&r).show(|ui| {
+            if ui.button("Video from This Computer…").clicked() {
+                run(app, "app.insertVideoDialog", json!({}));
+            }
+            if ui.button("Online Video…").on_hover_text("A link to a video file, or a video page such as YouTube").clicked() {
+                run(app, "app.onlineVideoDialog", json!({}));
+            }
+        });
         big(app, ui, Icon::Audio, "Audio", "app.insertAudioDialog", json!({}));
     });
 }

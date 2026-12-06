@@ -587,6 +587,26 @@ fn draw_videos(app: &mut SlideApp, show: &mut Show, f: &Fr, sl: &Sl, painter: &e
     (framed, full_screen)
 }
 
+/// An online video on this slide (a picture named "Online Video" that links to a video page):
+/// asks the desktop app for the site's own player over it. Without a player host (the web build,
+/// native Wayland) the picture stays, and a click opens the page in the browser.
+fn place_web_player(app: &mut SlideApp, show: &Show, f: &Fr, sl: &Sl) {
+    let Fr { doc, srect, .. } = *f;
+    let Some(slide) = doc.slides.get(sl.idx) else { return };
+    let (sw, sh) = (doc.slide_size.width as f32, doc.slide_size.height as f32);
+    for shape in &slide.shapes {
+        if sl.hidden.contains(&shape.id) || !crate::sedge::online_video::is_online_video(shape) {
+            continue;
+        }
+        let Some(x) = shape.xfrm else { continue };
+        let Some(page) = shape.click.as_ref().and_then(crate::sedge::online_video::link_of) else { continue };
+        let Some(url) = crate::sedge::online_video::embed_url(&page) else { continue };
+        let rect = slide_box(srect, show.zoom_uv(), (sw, sh), (x.x as f32, x.y as f32, x.w as f32, x.h as f32));
+        app.web_player = Some(crate::WebPlayer { url, rect });
+        return;
+    }
+}
+
 fn draw_overlay(show: &mut Show, f: &Fr, sl: &Sl, painter: &egui::Painter, framed: &[ShapeId], full_screen: bool) {
     let Fr { ctx, doc, srect, .. } = *f;
     let Sl { idx, step, animating, size, .. } = *sl;
@@ -674,6 +694,7 @@ fn draw_slide(app: &mut SlideApp, ui: &mut Ui, show: &mut Show, f: &Fr, painter:
         if !draw_transition(show, f, &sl, painter, &tex) {
             show.trans = None;
             let (framed, full_screen) = draw_videos(app, show, f, &sl, painter, &tex);
+            place_web_player(app, show, f, &sl);
             draw_overlay(show, f, &sl, painter, &framed, full_screen);
             draw_media_controls(app, ui, show, f, &sl, painter);
         }

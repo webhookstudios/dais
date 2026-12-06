@@ -42,3 +42,13 @@ fmv-macos-events = "=0.1.0"
 
 [target.'cfg(all(unix, not(target_os = "macos")))'.dependencies]
 winit = { version = "0.30", default-features = false, features = ["x11"] }
+
+# The slide show's player for online video pages (YouTube, Vimeo): the site's own embedded player in
+# a web view placed over the video's picture. Linux needs WebKitGTK 4.1 (libwebkit2gtk-4.1) and runs
+# it only on X11 (Dais's default where an X server is up); native Wayland opens the browser instead.
+[target.'cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))'.dependencies]
+wry = { version = "0.58", default-features = false, features = ["os-webview", "x11"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# Started (X11 backend) and pumped each frame for the online video player's WebKitGTK view.
+gtk = "0.19"

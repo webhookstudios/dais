@@ -25,29 +25,44 @@ mod graphics;
 mod logging;
 #[cfg(not(target_arch = "wasm32"))]
 mod pasteboard;
+#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+mod web_player;
 
 use dais_engine::Session;
 use dais_ui_egui::{Services, SlideApp};
 
 struct App(
     SlideApp,
+    /// The slide show's player for online video pages (none in tests and on other systems).
+    Option<Player>,
     /// Files opened from Finder and quit requests (see `apple_events`).
     #[cfg(target_os = "macos")]
     fmv_macos_events::Inbox,
 );
 
+#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+type Player = web_player::Host;
+#[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
+type Player = ();
+
 impl eframe::App for App {
     fn logic(&mut self, ctx: &egui::Context, _frame: &mut eframe::Frame) {
         #[cfg(target_os = "macos")]
-        apple_events::poll(&self.1, &mut self.0, ctx);
+        apple_events::poll(&self.2, &mut self.0, ctx);
         self.0.logic(ctx);
     }
     /// Forward native raw input to the wrapped application once per pass.
     fn raw_input_hook(&mut self, ctx: &egui::Context, raw: &mut egui::RawInput) {
         self.0.raw_input_hook(ctx, raw);
     }
-    fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
+    fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         self.0.ui(ui);
+        #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+        if let Some(player) = &mut self.1 {
+            player.sync(self.0.web_player.as_ref(), frame, ui.ctx().pixels_per_point());
+        }
+        #[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
+        let _ = frame;
     }
     fn on_exit(&mut self) {
         save_prefs(&self.0);
@@ -321,8 +336,13 @@ fn main() -> eframe::Result {
             if show {
                 app.start_show(0, false);
             }
+            #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+            let player = Some(web_player::Host::new(!native_wayland));
+            #[cfg(not(any(target_os = "linux", target_os = "windows", target_os = "macos")))]
+            let player = None;
             Ok(Box::new(App(
                 app,
+                player,
                 #[cfg(target_os = "macos")]
                 apple_events.connect(&cc.egui_ctx),
             )))
@@ -341,6 +361,7 @@ mod tests {
         if std::env::var_os("DAIS_TEST_ON_EXIT").is_some() {
             let mut app = App(
                 SlideApp::new(Session::new(), Services::default()),
+                None,
                 #[cfg(target_os = "macos")]
                 fmv_macos_events::Inbox::default(),
             );

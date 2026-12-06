@@ -84,6 +84,7 @@ impl SlideApp {
             integrated_titlebar: false,
             backstage: None,
             pending_urls: vec![],
+            web_player: None,
             print_previews: files::PrintPreviews::default(),
             #[cfg(not(target_arch = "wasm32"))]
             updates_rt: updates_ui::Runtime::default(),
@@ -302,6 +303,7 @@ impl SlideApp {
             return;
         }
         let t0 = now_ms();
+        self.web_player = None;
         let t = theme::Tokens::get(&ctx);
         self.note_ui_text(&ctx);
         self.media.sync_video_textures(&ctx);

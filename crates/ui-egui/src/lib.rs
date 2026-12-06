@@ -98,6 +98,14 @@ struct PendingFile {
 }
 
 /// UI-only commands (id, label, shortcut, params).
+/// Where the slide show wants a video site's own player: its embed address and the video's box
+/// on screen, in points.
+#[derive(Clone, Debug, PartialEq)]
+pub struct WebPlayer {
+    pub url: String,
+    pub rect: egui::Rect,
+}
+
 pub const UI_COMMANDS: &[(&str, &str, Option<&str>, &str)] = &[
     ("view.normal", "Normal", None, "{}"),
     ("view.outline", "Outline View", None, "{}"),
@@ -157,6 +165,13 @@ pub const UI_COMMANDS: &[(&str, &str, Option<&str>, &str)] = &[
     ("app.insertAudioDialog", "Audio from File…", None, "{}"),
     ("app.reuseSlidesDialog", "Reuse Slides…", None, "{keepFormatting?: bool}"),
     ("app.insertVideoDialog", "Video from File…", None, "{}"),
+    ("app.onlineVideoDialog", "Online Video…", None, "{}"),
+    (
+        "app.insertOnlineVideo",
+        "Online Video from Address",
+        None,
+        "{url} (a video file is downloaded and plays on the slide; a video page such as YouTube becomes a picture that opens it in the browser during the slide show; runs in the background)",
+    ),
     ("app.saveAsDialog", "Save As…", None, "{}"),
     ("app.exportDialog", "Export…", None, "{}"),
     ("app.browseThemeDialog", "Browse for Themes…", None, "{}"),
@@ -306,6 +321,9 @@ pub struct SlideApp {
     /// creating or closing a presentation leaves it.
     pub backstage: Option<backstage::Backstage>,
     pending_urls: Vec<String>,
+    /// The online video player the slide show wants this frame (page address, screen rect in
+    /// points), or none. The desktop app places a web view there; set afresh every frame.
+    pub web_player: Option<WebPlayer>,
     print_previews: app::files::PrintPreviews,
     #[cfg(not(target_arch = "wasm32"))]
     updates_rt: updates_ui::Runtime,

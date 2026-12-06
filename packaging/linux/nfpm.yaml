@@ -34,6 +34,9 @@ overrides:
       - libxkbcommon0
       - libasound2 | libasound2t64
       - libvulkan1 | libegl1
+      # The slide show's player for online video pages (WebKitGTK, X11).
+      - libwebkit2gtk-4.1-0
+      - libgtk-3-0 | libgtk-3-0t64
     recommends:
       - libwayland-client0
       - libx11-6
@@ -47,6 +50,8 @@ overrides:
     depends:
       - libxkbcommon
       - alsa-lib
+      - webkit2gtk4.1
+      - gtk3
       - (vulkan-loader or libglvnd-egl)
     recommends:
       - libwayland-client

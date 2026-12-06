@@ -7,6 +7,7 @@ pub mod assistant;
 mod assistant_tools;
 pub mod header;
 pub mod help;
+pub mod online_video;
 pub mod rail;
 pub mod setup;
 pub mod templates;
@@ -23,6 +24,8 @@ pub struct State {
     pub setup_open: bool,
     /// The per-user settings folder, where the Assistant keeps API keys (none in tests).
     pub settings_dir: Option<std::path::PathBuf>,
+    /// Insert › Video › Online Video: its window and download.
+    pub online: online_video::Online,
 }
 
 impl Default for State {
@@ -33,6 +36,7 @@ impl Default for State {
             help: help::Help::default(),
             setup_open: false,
             settings_dir: if cfg!(test) { None } else { assistant::settings_dir() },
+            online: online_video::Online::default(),
         }
     }
 }
@@ -42,6 +46,7 @@ pub fn windows(app: &mut crate::SlideApp, ctx: &egui::Context) {
     templates::add_window(app, ctx);
     help::window(app, ctx);
     setup::window(app, ctx);
+    online_video::window(app, ctx);
 }
 
 #[cfg(test)]

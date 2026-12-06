@@ -252,6 +252,15 @@ impl SlideApp {
             "app.insertAudioDialog" => self.pick_and_insert("audio", "insert.audio"),
             "app.reuseSlidesDialog" => self.pick_and_reuse(p.get("keepFormatting").and_then(Value::as_bool).unwrap_or(false)),
             "app.insertVideoDialog" => self.pick_and_insert("video", "insert.video"),
+            "app.onlineVideoDialog" => {
+                self.sedge.online.open = true;
+            }
+            "app.insertOnlineVideo" => {
+                let url = p.get("url").and_then(Value::as_str).unwrap_or_default().to_string();
+                self.sedge.online.url = url.clone();
+                crate::sedge::online_video::start(self, &url)?;
+                self.sedge.online.open = true;
+            }
             "app.saveAsDialog" => self.save_as_dialog("deckcraft"),
             "app.exportDialog" => self.dialog = Some(dialogs::Dialog::new("export")),
             "app.pasteSpecial" => self.dialog = Some(dialogs::Dialog::new("pasteSpecial")),

@@ -1401,3 +1401,34 @@ fn transition_preview_for_first_slide_transitions_from_black() {
     assert_eq!(tr.from, None, "slide 0 transitions from black (None)");
     assert_eq!(tr.dur, 0.5);
 }
+
+/// An online video (a picture named "Online Video" linking to a video page) asks the desktop app
+/// for the site's player over it while its slide shows, and for none once the show ends.
+#[test]
+fn an_online_video_asks_for_its_player_only_during_the_show() {
+    let mut session = dais_engine::Session::with_new();
+    let png = crate::sedge::online_video::tile(None);
+    session.execute("insert.picture", &json!({"name": "v.png", "data": dais_engine::cmd::base64_encode(&png)})).unwrap();
+    session.execute("shape.rename", &json!({"name": "Online Video"})).unwrap();
+    session.execute("shape.action", &json!({"action": "url", "url": "https://www.youtube.com/watch?v=dQw4w9WgXcQ"})).unwrap();
+    let app = SlideApp::new(session, crate::Services::default());
+    let mut harness = egui_kittest::Harness::builder().with_size(vec2(1000.0, 700.0)).with_step_dt(0.1).build_ui_state(
+        |ui, app: &mut SlideApp| {
+            app.logic(ui.ctx());
+            app.ui(ui);
+        },
+        app,
+    );
+    harness.run_steps(2);
+    assert!(harness.state().web_player.is_none(), "no player while editing");
+    harness.state_mut().start_show(0, false);
+    harness.run_steps(3);
+    let player = harness.state().web_player.clone().expect("a player during the show");
+    assert!(player.url.contains("/embed/dQw4w9WgXcQ"));
+    let window = egui::Rect::from_min_size(egui::Pos2::ZERO, vec2(1000.0, 700.0));
+    assert!(window.contains_rect(player.rect) && player.rect.width() > 100.0);
+    harness.key_press(egui::Key::Escape);
+    harness.run_steps(2);
+    assert!(harness.state().show.is_none());
+    assert!(harness.state().web_player.is_none(), "the player goes with the show");
+}

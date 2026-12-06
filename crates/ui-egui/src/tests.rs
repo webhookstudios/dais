@@ -251,6 +251,29 @@ fn change_picture_replaces_the_selected_picture() {
     assert_ne!(media(&app), before);
 }
 
+/// A picked video goes in by its path: reading it here and passing it as base64 froze the window
+/// for seconds on a large clip (a 794 MB phone video: 15 s and 3.5 GB), and the desktop killed it.
+#[test]
+fn a_picked_video_is_inserted_by_path_without_reading_it_here() {
+    let clip = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../media/tests/fixtures/clip-h264.mov");
+    let clip = clip.to_string_lossy().to_string();
+    let reads = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let counted = reads.clone();
+    let services = Services {
+        pick_open: Some(Box::new(move |_: &str| Some(clip.clone()))),
+        read: Some(Box::new(move |p: &str| {
+            counted.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            std::fs::read(p).map_err(|e| e.to_string())
+        })),
+        ..Default::default()
+    };
+    let mut app = SlideApp::new(Session::with_new(), services);
+    let before = app.session.active().map_or(0, |d| d.doc.media.len());
+    app.run("app.insertVideoDialog", json!({})).unwrap();
+    assert!(app.session.active().map_or(0, |d| d.doc.media.len()) > before, "the video went in");
+    assert_eq!(reads.load(std::sync::atomic::Ordering::SeqCst), 0, "the app didn't read the file itself");
+}
+
 /// #17: Home created a new blank presentation instead of going to the start screen.
 #[test]
 fn home_shows_the_start_screen_over_the_open_presentation() {

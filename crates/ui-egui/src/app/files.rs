@@ -424,6 +424,14 @@ impl SlideApp {
         if let Some(pick) = self.services.pick_open.as_mut() {
             if let Some(path) = pick(purpose) {
                 let mut args = if extra.is_object() { extra.clone() } else { json!({}) };
+                // The engine reads a picked path itself. Sending the bytes instead meant a base64
+                // copy of the whole file built and decoded on this thread: a 794 MB phone video
+                // froze the window for 15 s and took 3.5 GB, so the desktop offered to kill it.
+                let mut by_path = args.clone();
+                by_path["path"] = json!(path);
+                if self.session.execute(cmd, &by_path).is_ok() {
+                    return;
+                }
                 let r = match self.services.read.as_ref().map(|r| r(&path)) {
                     Some(Ok(bytes)) => {
                         let name = std::path::Path::new(&path).file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();

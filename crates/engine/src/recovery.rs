@@ -149,9 +149,16 @@ pub fn save(s: &Session, dir: &Path) -> Result<usize> {
             continue;
         }
         let (doc, meta) = files(dir, d.uid);
+        // Unchanged since this instance last wrote it: a deck with a large video would otherwise be
+        // packed and rewritten (hundreds of MB) at every checkpoint, stalling the window each time.
+        let written = read_regular(&meta, MAX_META_BYTES).and_then(|t| serde_json::from_slice::<Value>(&t).ok());
+        if written.is_some_and(|m| m["owner"] == json!(instance_id()) && m["revision"] == json!(d.revision)) && doc.is_file() {
+            n += 1;
+            continue;
+        }
         let bytes = dais_format::save(&d.doc).map_err(|e| EngineError::Other(e.to_string()))?;
         write_atomic(&doc, &bytes)?;
-        let m = json!({"path": d.path, "title": d.title(), "saved": now_secs(), "owner": instance_id()});
+        let m = json!({"path": d.path, "title": d.title(), "saved": now_secs(), "owner": instance_id(), "revision": d.revision});
         write_atomic(&meta, m.to_string().as_bytes())?;
         n += 1;
     }
@@ -272,6 +279,23 @@ mod tests {
         assert_eq!(id & 0xFF_FFFF, 0);
         let encoded = serde_json::to_value(id).unwrap();
         assert_eq!(encoded.as_f64().unwrap() as u64, id);
+    }
+
+    #[test]
+    fn an_unchanged_deck_is_not_rewritten_at_the_next_checkpoint() {
+        let dir = temp("recovery-unchanged");
+        let mut s = Session::new();
+        s.execute("file.new", &json!({})).unwrap();
+        s.execute("slide.new", &json!({"layout": "blank"})).unwrap();
+        save(&s, &dir).unwrap();
+        let (doc, _) = files(&dir, s.doc().unwrap().uid);
+        let first = std::fs::metadata(&doc).unwrap().modified().unwrap();
+        std::thread::sleep(std::time::Duration::from_millis(20));
+        save(&s, &dir).unwrap();
+        assert_eq!(std::fs::metadata(&doc).unwrap().modified().unwrap(), first, "nothing changed, nothing written");
+        s.execute("slide.new", &json!({"layout": "blank"})).unwrap();
+        save(&s, &dir).unwrap();
+        assert!(std::fs::metadata(&doc).unwrap().modified().unwrap() > first, "an edit is written");
     }
 
     #[test]

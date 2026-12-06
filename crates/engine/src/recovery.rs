@@ -221,7 +221,12 @@ pub fn open(s: &mut Session, dir: &Path) -> Result<Vec<usize>> {
         if let Err(e) = write_atomic(&meta_path, meta.to_string().as_bytes()) {
             log::warn!("recovery: {e}");
         }
-        let mut st = DocState::new(d, path, format!("{title} (Recovered)"));
+        // A deck recovered twice keeps one "(Recovered)": its snapshot already carries the mark.
+        let mut base = title.as_str();
+        while let Some(rest) = base.strip_suffix(" (Recovered)") {
+            base = rest;
+        }
+        let mut st = DocState::new(d, path, format!("{base} (Recovered)"));
         st.uid = uid;
         // Unsaved: the copy on disk (if any) is older than what was recovered.
         st.saved_doc = std::sync::Arc::new((*st.doc).clone());
@@ -267,6 +272,23 @@ mod tests {
         assert_eq!(id & 0xFF_FFFF, 0);
         let encoded = serde_json::to_value(id).unwrap();
         assert_eq!(encoded.as_f64().unwrap() as u64, id);
+    }
+
+    #[test]
+    fn a_deck_recovered_twice_is_marked_once() {
+        let dir = temp("recovery-twice");
+        let mut s = Session::new();
+        s.execute("file.new", &json!({})).unwrap();
+        s.execute("slide.new", &json!({"layout": "blank"})).unwrap();
+        save(&s, &dir).unwrap();
+        // Recovered, checkpointed again with its new title, then recovered after a second crash.
+        let mut s2 = Session::new();
+        open(&mut s2, &dir).unwrap();
+        save(&s2, &dir).unwrap();
+        let mut s3 = Session::new();
+        open(&mut s3, &dir).unwrap();
+        let title = s3.doc().unwrap().title().to_string();
+        assert_eq!(title.matches("(Recovered)").count(), 1, "{title}");
     }
 
     #[test]

@@ -72,19 +72,19 @@ pub(super) fn insert(app: &mut SlideApp, ui: &mut Ui) {
         });
         let r = big_button(ui, Icon::Icons, "Icons", enabled(app, "insert.icon"));
         egui::Popup::menu(&r).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).width(340.0).show(|ui| icon_library(app, ui));
-        big(app, ui, Icon::SmartArt, "Diagram", "app.dialog", json!({"id": "smartart"}));
-        let r = big_button(ui, Icon::Chart, "Chart", enabled(app, "insert.chart"));
-        egui::Popup::menu(&r).show(|ui| {
-            for k in chart_menu_types() {
-                if k.is_none() {
-                    ui.separator();
-                }
-                if let Some(k) = k
-                    && ui.button(k.label()).clicked()
-                {
-                    run(app, "insert.chart", json!({"type": format!("{k:?}")}));
-                }
+        // Each diagram and chart as a small picture of what will be added.
+        let r = big_button(ui, Icon::SmartArt, "Diagram", enabled(app, "insert.smartArt"));
+        egui::Popup::menu(&r).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
+            let before = app.session.active().map(|d| d.history.undo.len());
+            super::galleries::smartart_gallery(app, ui, "insert.smartArt", json!({}), "", ("", ""), None);
+            // A diagram went in: open its text pane, as the old Diagram window did.
+            if app.session.active().map(|d| d.history.undo.len()) != before {
+                app.ui.pane = Some("smartart".into());
             }
+        });
+        let r = big_button(ui, Icon::Chart, "Chart", enabled(app, "insert.chart"));
+        egui::Popup::menu(&r).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| {
+            crate::sedge::chart_data::gallery(app, ui, None);
         });
     });
     group(ui, |ui| {
@@ -112,13 +112,7 @@ pub(super) fn insert(app: &mut SlideApp, ui: &mut Ui) {
         big(app, ui, Icon::TextBox, "Text\nBox", "insert.textBox", json!({}));
         big(app, ui, Icon::HeaderFooter, "Header &\nFooter", "app.dialog", json!({"id": "headerFooter"}));
         let r = big_button(ui, Icon::WordArt, "Decorative Text", enabled(app, "insert.wordArt"));
-        egui::Popup::menu(&r).show(|ui| {
-            for i in 0..6 {
-                if ui.button(format!("Decorative Text style {}", i + 1)).clicked() {
-                    run(app, "insert.wordArt", json!({"style": i}));
-                }
-            }
-        });
+        egui::Popup::menu(&r).close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside).show(|ui| word_art_gallery(app, ui));
         big(app, ui, Icon::DateTime, "Date &\nTime", "insert.dateTime", json!({}));
         big(app, ui, Icon::SlideNumber, "Slide\nNumber", "insert.slideNumber", json!({}));
     });
@@ -273,10 +267,44 @@ fn paint_icon(p: &egui::Painter, r: Rect, icon: &dais_engine::icons::Icon, color
 
 /// The chart types in the Insert Chart and Change Chart Type menus: the main ones, a separator
 /// (`None`), then the Office 2016 types not already listed.
-pub(super) fn chart_menu_types() -> Vec<Option<dais_model::chart::ChartType>> {
+pub(crate) fn chart_menu_types() -> Vec<Option<dais_model::chart::ChartType>> {
     use dais_model::chart::ChartType;
     let mut v: Vec<Option<ChartType>> = ChartType::MAIN.iter().copied().map(Some).collect();
     v.push(None);
     v.extend(ChartType::OFFICE_2016.iter().copied().filter(|k| !ChartType::MAIN.contains(k)).map(Some));
     v
+}
+
+/// Insert › Decorative Text: each style drawn in the deck's theme.
+fn word_art_gallery(app: &mut SlideApp, ui: &mut Ui) {
+    let ctx = ui.ctx().clone();
+    let slide = app.session.active().map_or(0, |d| d.selection.slide);
+    // The theme decides the colors: cache per theme so a new design gets new pictures.
+    let theme = app.session.active().map_or(0, |d| crate::textures::theme_key(&d.doc, slide));
+    egui::Grid::new("wordArtGallery").spacing(vec2(6.0, 6.0)).show(ui, |ui| {
+        for (i, name) in dais_engine::cmd::insert::WORD_ART_STYLES.iter().enumerate() {
+            let shape = dais_engine::cmd::insert::word_art_shape(dais_geom::Xfrm::new(0.0, 0.0, 200.0, 80.0), "Abc", i);
+            let tex =
+                app.session.active().and_then(|d| app.textures.shape_preview(&ctx, &d.doc, slide, &format!("wordart{i}|{theme:x}"), shape, 240));
+            let r = ui
+                .vertical_centered(|ui| {
+                    ui.set_width(124.0);
+                    let r = match &tex {
+                        Some(t) => ui.add(egui::Button::image(egui::Image::new(t).fit_to_exact_size(vec2(120.0, 48.0)))),
+                        None => ui.add_sized([120.0, 48.0], egui::Button::new(*name)),
+                    };
+                    ui.add(egui::Label::new(egui::RichText::new(*name).small()).selectable(false));
+                    r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, *name));
+                    r
+                })
+                .inner;
+            if r.clicked() {
+                run(app, "insert.wordArt", json!({"style": i}));
+                ui.close();
+            }
+            if i % 4 == 3 {
+                ui.end_row();
+            }
+        }
+    });
 }

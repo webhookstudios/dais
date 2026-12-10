@@ -3,29 +3,103 @@ use super::{
     str_param, usize_param,
 };
 
-pub(super) fn word_art(s: &mut Session, p: &Value) -> Result<Value> {
-    let text = str_param(p, "text").unwrap_or("Your text here");
-    let size = s.doc()?.doc.slide_size;
-    let style = usize_param(p, "style").unwrap_or(0);
-    let mut shape = new_text_box(Xfrm::new(size.width * 0.2, size.height * 0.4, size.width * 0.6, 80.0), text);
+/// The Decorative Text styles, by number (`insert.wordArt {style}`): our own designs, drawn in the
+/// deck's theme colors so each one fits the design it lands on.
+pub const WORD_ART_STYLES: [&str; 12] =
+    ["Bold", "Accent", "Hollow", "Gradient", "Drop Shadow", "Glow", "Reflection", "Outlined", "Sunset", "Embossed", "Neon", "Wide Caps"];
+
+/// Gives a run Decorative Text style `style`.
+fn apply_style(r: &mut dais_model::text::RunProps, style: usize) {
+    use dais_color::ColorTransform;
+    use dais_model::style::{Glow, Gradient, GradientShape, GradientStop, Reflection, Shadow};
+    let c = ColorRef::scheme;
+    let shadow = |color: ColorRef, blur: f64, dist: f64| Shadow {
+        color,
+        blur,
+        dist,
+        dir: 45.0,
+        inner: false,
+        sx: 1.0,
+        sy: 1.0,
+        kx: 0.0,
+        ky: 0.0,
+        align: String::new(),
+        rotate_with_shape: true,
+    };
+    let gradient = |a: SchemeSlot, b: SchemeSlot| {
+        Fill::Gradient(Gradient {
+            stops: vec![GradientStop { pos: 0.0, color: c(a) }, GradientStop { pos: 1.0, color: c(b) }],
+            shape: GradientShape::Linear { angle: 90.0, scaled: false },
+            flip: None,
+            rotate_with_shape: true,
+            tile: [0.0; 4],
+        })
+    };
+    r.size = Some(54.0);
+    r.bold = Some(true);
+    match style % WORD_ART_STYLES.len() {
+        0 => r.fill = Some(Fill::solid(c(SchemeSlot::Tx1))),
+        1 => r.fill = Some(Fill::solid(c(SchemeSlot::Accent1))),
+        2 => {
+            r.fill = Some(Fill::None);
+            r.outline = Some(dais_model::Line::solid(c(SchemeSlot::Accent1), 1.75));
+        }
+        3 => r.fill = Some(gradient(SchemeSlot::Accent1, SchemeSlot::Accent2)),
+        4 => {
+            r.fill = Some(Fill::solid(c(SchemeSlot::Accent2)));
+            r.shadow = Some(shadow(c(SchemeSlot::Tx1).with(ColorTransform::Alpha(45_000)), 4.0, 4.0));
+        }
+        5 => {
+            r.fill = Some(Fill::solid(c(SchemeSlot::Accent1)));
+            r.glow = Some(Glow { color: c(SchemeSlot::Accent1).with(ColorTransform::Alpha(40_000)), radius: 8.0 });
+        }
+        6 => {
+            r.fill = Some(Fill::solid(c(SchemeSlot::Tx1)));
+            r.reflection = Some(Reflection { blur: 0.5, start_alpha: 0.5, end_alpha: 0.0, end_pos: 0.55, dist: 1.0, ..Reflection::default() });
+        }
+        7 => {
+            r.fill = Some(Fill::solid(c(SchemeSlot::Accent4)));
+            r.outline = Some(dais_model::Line::solid(c(SchemeSlot::Tx1), 1.5));
+        }
+        8 => r.fill = Some(gradient(SchemeSlot::Accent2, SchemeSlot::Accent4)),
+        9 => {
+            r.fill = Some(Fill::solid(c(SchemeSlot::Bg1)));
+            r.outline = Some(dais_model::Line::solid(c(SchemeSlot::Tx1).with(ColorTransform::Alpha(70_000)), 1.0));
+            r.shadow = Some(shadow(c(SchemeSlot::Tx1).with(ColorTransform::Alpha(55_000)), 1.0, 2.5));
+        }
+        10 => {
+            r.fill = Some(Fill::solid(c(SchemeSlot::Bg1)));
+            r.outline = Some(dais_model::Line::solid(c(SchemeSlot::Accent3), 1.0));
+            r.glow = Some(Glow { color: c(SchemeSlot::Accent3).with(ColorTransform::Alpha(60_000)), radius: 10.0 });
+        }
+        _ => {
+            r.fill = Some(Fill::solid(c(SchemeSlot::Tx1)));
+            r.bold = Some(false);
+            r.caps = Some(dais_model::text::Caps::All);
+            r.spacing = Some(8.0);
+        }
+    }
+}
+
+/// A Decorative Text box in style `style`, at `rect`.
+pub fn word_art_shape(rect: Xfrm, text: &str, style: usize) -> dais_model::Shape {
+    let mut shape = new_text_box(rect, text);
     if let Some(t) = shape.text.as_mut() {
         for para in &mut t.paragraphs {
             para.props.align = Some(dais_model::text::Align::Center);
             for r in &mut para.runs {
-                r.props.size = Some(54.0);
-                r.props.bold = Some(style % 2 == 1);
-                r.props.fill = Some(Fill::solid(ColorRef::scheme(match style % 4 {
-                    0 => SchemeSlot::Tx1,
-                    1 => SchemeSlot::Accent1,
-                    2 => SchemeSlot::Accent2,
-                    _ => SchemeSlot::Accent4,
-                })));
-                if style % 3 == 2 {
-                    r.props.outline = Some(dais_model::Line::solid(ColorRef::scheme(SchemeSlot::Bg1), 1.0));
-                }
+                apply_style(&mut r.props, style);
             }
         }
     }
+    shape
+}
+
+pub(super) fn word_art(s: &mut Session, p: &Value) -> Result<Value> {
+    let text = str_param(p, "text").unwrap_or("Your text here");
+    let size = s.doc()?.doc.slide_size;
+    let style = usize_param(p, "style").unwrap_or(0);
+    let shape = word_art_shape(Xfrm::new(size.width * 0.15, size.height * 0.4, size.width * 0.7, 80.0), text, style);
     let id = add_shape(s, "insert.wordArt", shape, true)?;
     crate::cmd::text::fit_text_box(s, id)?;
     Ok(json!({"id": id}))

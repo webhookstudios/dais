@@ -75,7 +75,7 @@ impl Textures {
         nodes: Option<&[dais_model::DiagramNode]>,
         width_px: u32,
     ) -> Option<TextureHandle> {
-        let mut key = format!("{kind}|{style}|{colors}|{width_px}");
+        let mut key = format!("{kind}|{style}|{colors}|{width_px}|{:x}", theme_key(p, slide));
         if let Some(n) = nodes {
             use std::hash::{Hash, Hasher};
             let mut h = std::collections::hash_map::DefaultHasher::new();
@@ -99,6 +99,97 @@ impl Textures {
         self.smartart.insert(key, tex.clone());
         Some(tex)
     }
+}
+
+impl Textures {
+    /// A gallery picture made by `make` once and cached under `key`.
+    pub fn cached_image(&mut self, ctx: &egui::Context, key: &str, make: impl FnOnce() -> Option<ColorImage>) -> Option<TextureHandle> {
+        let key = format!("img|{key}");
+        if let Some(t) = self.smartart.get(&key) {
+            return Some(t.clone());
+        }
+        let tex = upload(ctx, key.clone(), make()?);
+        if self.smartart.len() > 300 {
+            self.smartart.clear();
+        }
+        self.smartart.insert(key, tex.clone());
+        Some(tex)
+    }
+
+    /// Any shape drawn small for a gallery (`key` names what it shows), with the active
+    /// presentation's theme; `box_w` is the shape's width in points.
+    pub fn shape_preview(
+        &mut self,
+        ctx: &egui::Context,
+        p: &dais_model::Presentation,
+        slide: usize,
+        key: &str,
+        mut shape: dais_model::Shape,
+        width_px: u32,
+    ) -> Option<TextureHandle> {
+        let key = format!("shape|{key}|{width_px}");
+        if let Some(t) = self.smartart.get(&key) {
+            return Some(t.clone());
+        }
+        let mut s = p.slides.get(slide).or_else(|| p.slides.first())?.as_ref().clone();
+        let id = dais_model::ShapeId(9_997);
+        shape.id = id;
+        let w = shape.xfrm.map_or(320.0, |x| x.w).max(1.0);
+        s.shapes = vec![shape];
+        let img = dais_render::render_shape(p, &s, id, width_px as f64 / w)?;
+        let tex = upload(ctx, format!("shape-{key}"), to_color_image(&img, false));
+        if self.smartart.len() > 300 {
+            self.smartart.clear();
+        }
+        self.smartart.insert(key, tex.clone());
+        Some(tex)
+    }
+
+    /// A chart drawn small (menu thumbnails, the data editor's preview) with the active
+    /// presentation's theme, cached by its content and width.
+    pub fn chart(
+        &mut self,
+        ctx: &egui::Context,
+        p: &dais_model::Presentation,
+        slide: usize,
+        chart: &dais_model::Chart,
+        width_px: u32,
+    ) -> Option<TextureHandle> {
+        use std::hash::{Hash, Hasher};
+        let mut h = std::collections::hash_map::DefaultHasher::new();
+        format!("{chart:?}").hash(&mut h);
+        let key = format!("chart|{:x}|{width_px}|{:x}", h.finish(), theme_key(p, slide));
+        if let Some(t) = self.smartart.get(&key) {
+            return Some(t.clone());
+        }
+        let mut s = p.slides.get(slide).or_else(|| p.slides.first())?.as_ref().clone();
+        let id = dais_model::ShapeId(9_998);
+        s.shapes = vec![dais_model::Shape {
+            id,
+            name: "Chart preview".into(),
+            xfrm: Some(dais_geom::Xfrm::new(0.0, 0.0, 320.0, 200.0)),
+            kind: dais_model::ShapeKind::Chart(Box::new(chart.clone())),
+            ..Default::default()
+        }];
+        let img = dais_render::render_shape(p, &s, id, width_px as f64 / 320.0)?;
+        let tex = upload(ctx, format!("chart-{key}"), to_color_image(&img, false));
+        if self.smartart.len() > 300 {
+            self.smartart.clear();
+        }
+        self.smartart.insert(key, tex.clone());
+        Some(tex)
+    }
+}
+
+/// The slide's theme colors and fonts as a number, so gallery pictures are drawn again for a new
+/// design.
+pub fn theme_key(p: &dais_model::Presentation, slide: usize) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    if let Some((m, _)) = p.slides.get(slide).and_then(|s| p.master_for(s)) {
+        format!("{:?}{:?}", m.theme.colors, m.theme.fonts).hash(&mut h);
+    }
+    h.finish()
 }
 
 /// Snap `rect` onto the physical pixel grid.

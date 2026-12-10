@@ -124,8 +124,14 @@ static PALETTES: std::sync::LazyLock<std::collections::HashMap<&'static str, Pal
 static ENV_PALETTE: std::sync::LazyLock<Option<Palette>> =
     std::sync::LazyLock::new(|| parse_palette(&std::fs::read(std::env::var_os("SEDGE_THEME_FILE")?).ok()?));
 
-/// The palette the chrome is drawn in (set by [`set_palette`]).
+/// The palette the chrome is drawn in (set by [`set_palette`]). The app has one window thread;
+/// tests run many apps at once, each on its own thread, so there each thread keeps its own.
+#[cfg(not(test))]
 static CURRENT: std::sync::RwLock<&'static str> = std::sync::RwLock::new("sedge");
+#[cfg(test)]
+thread_local! {
+    static CURRENT_TEST: std::cell::Cell<&'static str> = const { std::cell::Cell::new("sedge") };
+}
 
 /// The canonical id for `id` (`sedge` when unknown).
 pub fn palette_id(id: &str) -> &'static str {
@@ -134,6 +140,9 @@ pub fn palette_id(id: &str) -> &'static str {
 
 /// Choose the palette every later [`Tokens`] is built from.
 pub fn set_palette(id: &str) {
+    #[cfg(test)]
+    CURRENT_TEST.with(|c| c.set(palette_id(id)));
+    #[cfg(not(test))]
     if let Ok(mut c) = CURRENT.write() {
         *c = palette_id(id);
     }
@@ -141,6 +150,9 @@ pub fn set_palette(id: &str) {
 
 /// The palette in use.
 pub fn current_palette() -> &'static str {
+    #[cfg(test)]
+    return CURRENT_TEST.with(std::cell::Cell::get);
+    #[cfg(not(test))]
     CURRENT.read().map_or("sedge", |c| *c)
 }
 

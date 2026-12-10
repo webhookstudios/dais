@@ -22,11 +22,13 @@ mod text_fields;
 
 use album::{photo_album, photo_album_edit};
 pub use chart::chart_type;
-use chart::{chart, chart_data, chart_options, chart_type_cmd};
+pub use chart::data_from_cells;
+use chart::{chart, chart_data, chart_from_sheet, chart_options, chart_read_sheet, chart_type_cmd};
 use links::{action_button, hyperlink, shape_action};
 pub use picture::content_type;
 pub(crate) use picture::media_bytes;
 use picture::{audio, picture, video};
+pub use text_fields::{WORD_ART_STYLES, word_art_shape};
 use text_fields::{date_time, slide_number, symbol, word_art};
 
 pub fn specs() -> Vec<CommandSpec> {
@@ -91,7 +93,15 @@ pub fn specs() -> Vec<CommandSpec> {
         ),
         cmd!("insert.audio", "Audio from File…", ["Insert", "Media", "Audio"], None, "{path? | data: base64, name?, rect?}", has_slide, audio),
         cmd!("insert.video", "Video from File…", ["Insert", "Media", "Video"], None, "{path? | data: base64, name?, rect?}", has_slide, video),
-        cmd!("insert.wordArt", "Decorative Text", ["Insert", "Text"], None, "{text?, style?: 0..}", has_slide, word_art),
+        cmd!(
+            "insert.wordArt",
+            "Decorative Text",
+            ["Insert", "Text"],
+            None,
+            "{text?, style?: 0..11 (Bold, Accent, Hollow, Gradient, Drop Shadow, Glow, Reflection, Outlined, Sunset, Embossed, Neon, Wide Caps)}",
+            has_slide,
+            word_art
+        ),
         cmd!("insert.slideNumber", "Slide Number", ["Insert", "Text"], None, "{}", has_slide, slide_number),
         cmd!(
             "insert.dateTime",
@@ -130,6 +140,24 @@ pub fn specs() -> Vec<CommandSpec> {
             "{categories?: [..], levels?: [[..]] (outer category levels, innermost first), series?: [{name, values}], id?}",
             has_selection,
             chart_data
+        ),
+        cmd!(
+            query "chart.readSheet",
+            "Read Spreadsheet",
+            [],
+            None,
+            "{path? | data?: base64, sheet?: name} → {sheets, sheet, rows (the first 200 rows × 40 columns), totalRows, used: A1 range of the filled cells} (.xlsx, .xlsm, .xls, .ods, .csv, .tsv)",
+            always,
+            chart_read_sheet
+        ),
+        cmd!(
+            "chart.fromSheet",
+            "Chart from Spreadsheet",
+            ["Insert", "Illustrations"],
+            None,
+            "{path? | data?: base64, sheet?, range?: \"B2:E8\" (default: the filled cells), type?: chart type for a new chart, new?: bool} (the range's first row names the series and its first column the categories; the selected chart takes the data, else a new chart is inserted)",
+            has_slide,
+            chart_from_sheet
         ),
         cmd!(
             "chart.options",

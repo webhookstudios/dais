@@ -252,6 +252,10 @@ impl SlideApp {
             "app.insertAudioDialog" => self.pick_and_insert("audio", "insert.audio"),
             "app.reuseSlidesDialog" => self.pick_and_reuse(p.get("keepFormatting").and_then(Value::as_bool).unwrap_or(false)),
             "app.insertVideoDialog" => self.pick_and_insert("video", "insert.video"),
+            "app.chartFromSheetDialog" => {
+                let path = p.get("path").and_then(Value::as_str).map(str::to_string);
+                crate::sedge::chart_data::open_picker_at(self, p.get("new").and_then(Value::as_bool).unwrap_or(false), path)?;
+            }
             "app.onlineVideoDialog" => {
                 self.sedge.online.open = true;
             }

@@ -17,27 +17,32 @@ pub(super) fn picture_format(app: &mut SlideApp, ui: &mut Ui) {
                 }
             }
         });
+        // Each choice is the selected picture with that change, so the menus show the result.
         let r = big_button(ui, Icon::Corrections, "Corrections", true);
         egui::Popup::menu(&r).show(|ui| {
-            for b in [-0.4, -0.2, 0.0, 0.2, 0.4] {
-                if ui.button(format!("Brightness {:+}%", (b * 100.0) as i32)).clicked() {
-                    run(app, "picture.adjust", json!({"brightness": b}));
-                }
-            }
-            ui.separator();
-            for c in [-0.4, -0.2, 0.0, 0.2, 0.4] {
-                if ui.button(format!("Contrast {:+}%", (c * 100.0) as i32)).clicked() {
-                    run(app, "picture.adjust", json!({"contrast": c}));
-                }
-            }
+            ui.label(egui::RichText::new("Brightness").strong());
+            preview_row(
+                app,
+                ui,
+                &[-0.4, -0.2, 0.0, 0.2, 0.4],
+                |v| format!("Brightness {:+}%", (v * 100.0) as i32),
+                |a, v| a.brightness = v,
+                "brightness",
+            );
+            ui.label(egui::RichText::new("Contrast").strong());
+            preview_row(app, ui, &[-0.4, -0.2, 0.0, 0.2, 0.4], |v| format!("Contrast {:+}%", (v * 100.0) as i32), |a, v| a.contrast = v, "contrast");
         });
         let r = big_button(ui, Icon::ColorAdjust, "Color", true);
         egui::Popup::menu(&r).show(|ui| {
-            for s in [0.0, 0.33, 0.66, 1.0, 1.5, 2.0, 3.0] {
-                if ui.button(format!("Saturation {}%", (s * 100.0) as i32)).clicked() {
-                    run(app, "picture.adjust", json!({"saturation": s}));
-                }
-            }
+            ui.label(egui::RichText::new("Saturation").strong());
+            preview_row(
+                app,
+                ui,
+                &[0.0, 0.33, 0.66, 1.0, 1.5, 2.0, 3.0],
+                |v| format!("Saturation {}%", (v * 100.0) as i32),
+                |a, v| a.saturation = Some(v),
+                "saturation",
+            );
             ui.separator();
             ui.label("Recolor");
             let sc = scheme(app);
@@ -67,24 +72,9 @@ pub(super) fn picture_format(app: &mut SlideApp, ui: &mut Ui) {
             }
         });
         let r = big_button(ui, Icon::ArtisticEffects, "Artistic\nEffects", enabled(app, "picture.artisticEffect"));
-        egui::Popup::menu(&r).show(|ui| {
-            if ui.button("None").clicked() {
-                run(app, "picture.artisticEffect", json!({"effect": "none"}));
-            }
-            for (e, l) in dais_engine::cmd::artistic::EFFECTS {
-                if ui.button(*l).clicked() {
-                    run(app, "picture.artisticEffect", json!({"effect": e}));
-                }
-            }
-        });
+        egui::Popup::menu(&r).show(|ui| artistic_gallery(app, ui));
         let r = big_button(ui, Icon::Transparency, "Transparency", true);
-        egui::Popup::menu(&r).show(|ui| {
-            for tr in [0.0, 0.15, 0.3, 0.5, 0.65, 0.8, 0.95] {
-                if ui.button(format!("{}%", (tr * 100.0) as i32)).clicked() {
-                    run(app, "picture.adjust", json!({"transparency": tr}));
-                }
-            }
-        });
+        egui::Popup::menu(&r).show(|ui| transparency_row(app, ui));
         rows(ui, |ui| {
             small(app, ui, Icon::ChangePicture, "Change Picture", "app.changePictureDialog", json!({}));
             small(app, ui, Icon::ResetPicture, "Reset Picture", "picture.reset", json!({}));
@@ -320,4 +310,123 @@ fn compress_menu(app: &mut SlideApp, ui: &mut Ui) {
         }
         ui.close();
     }
+}
+
+/// The selected picture shape, for the menus' previews.
+fn selected_picture(app: &SlideApp) -> Option<dais_model::Shape> {
+    app.session.active()?.selected_shapes().into_iter().find(|s| matches!(s.kind, dais_model::ShapeKind::Picture { .. })).cloned()
+}
+
+const PREVIEW_W: f32 = 84.0;
+
+/// One preview tile: `shape` (the picture with a change) drawn small, its name below on hover.
+fn preview_tile(app: &mut SlideApp, ui: &mut Ui, key: &str, mut shape: dais_model::Shape, label: &str) -> egui::Response {
+    let ctx = ui.ctx().clone();
+    let slide = app.session.active().map_or(0, |d| d.selection.slide);
+    let (w, h) = shape.xfrm.map_or((4.0, 3.0), |x| (x.w.max(1.0), x.h.max(1.0)));
+    shape.xfrm = Some(dais_geom::Xfrm::new(0.0, 0.0, w, h));
+    let size = vec2(PREVIEW_W, (PREVIEW_W * (h / w) as f32).clamp(36.0, 110.0));
+    let tex = app.session.active().and_then(|d| app.textures.shape_preview(&ctx, &d.doc, slide, key, shape, (PREVIEW_W * 2.0) as u32));
+    let r = match tex {
+        Some(t) => ui.add(egui::Button::image(egui::Image::new(&t).fit_to_exact_size(size))),
+        None => ui.add_sized(size, egui::Button::new(label)),
+    };
+    r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
+    r.on_hover_text(label)
+}
+
+/// A row of the selected picture with each value of one correction.
+fn preview_row(
+    app: &mut SlideApp,
+    ui: &mut Ui,
+    values: &[f64],
+    label: impl Fn(f64) -> String,
+    set: impl Fn(&mut dais_model::style::PictureAdjust, f64),
+    param: &str,
+) {
+    let Some(pic) = selected_picture(app) else {
+        ui.label("Select a picture first.");
+        return;
+    };
+    ui.horizontal(|ui| {
+        for &v in values {
+            let mut shape = pic.clone();
+            let key = if let dais_model::ShapeKind::Picture { fill } = &mut shape.kind {
+                set(&mut fill.adjust, v);
+                format!("pic|{}|{param}|{v}|{:?}", fill.media.0, fill.adjust)
+            } else {
+                continue;
+            };
+            if preview_tile(app, ui, &key, shape, &label(v)).clicked() {
+                run(app, "picture.adjust", json!({param: v}));
+                ui.close();
+            }
+        }
+    });
+}
+
+fn transparency_row(app: &mut SlideApp, ui: &mut Ui) {
+    let Some(pic) = selected_picture(app) else {
+        ui.label("Select a picture first.");
+        return;
+    };
+    ui.horizontal(|ui| {
+        for tr in [0.0, 0.15, 0.3, 0.5, 0.65, 0.8, 0.95] {
+            let mut shape = pic.clone();
+            let key = if let dais_model::ShapeKind::Picture { fill } = &mut shape.kind {
+                fill.alpha = Some(1.0 - tr);
+                format!("pic|{}|alpha|{tr}|{:?}", fill.media.0, fill.adjust)
+            } else {
+                continue;
+            };
+            if preview_tile(app, ui, &key, shape, &format!("{}% transparent", (tr * 100.0) as i32)).clicked() {
+                run(app, "picture.adjust", json!({"transparency": tr}));
+                ui.close();
+            }
+        }
+    });
+}
+
+/// Artistic Effects: the selected picture (its original, before any effect) with each effect.
+fn artistic_gallery(app: &mut SlideApp, ui: &mut Ui) {
+    let Some(pic) = selected_picture(app) else {
+        ui.label("Select a picture first.");
+        return;
+    };
+    let dais_model::ShapeKind::Picture { fill } = &pic.kind else { return };
+    let original = fill.artistic.as_ref().map_or(fill.media, |a| a.original);
+    let bytes = app.session.active().and_then(|d| d.doc.media.iter().find(|m| m.id == original).map(|m| m.data.clone()));
+    let Some(bytes) = bytes else { return };
+    // One small copy of the picture, shared by every tile.
+    let small = std::cell::OnceCell::new();
+    let ctx = ui.ctx().clone();
+    egui::Grid::new("artisticGallery").spacing(vec2(4.0, 4.0)).show(ui, |ui| {
+        let items = std::iter::once(("none", "None")).chain(dais_engine::cmd::artistic::EFFECTS.iter().copied());
+        for (i, (e, l)) in items.enumerate() {
+            let key = format!("artistic|{}|{e}", original.0);
+            let tex = app.textures.cached_image(&ctx, &key, || {
+                let img: &Option<image::RgbaImage> =
+                    small.get_or_init(|| image::load_from_memory(&bytes).ok().map(|i| i.thumbnail(168, 168).to_rgba8()));
+                let img = img.as_ref()?;
+                let out = if e == "none" { img.clone() } else { dais_engine::cmd::artistic::apply(e, img)? };
+                Some(egui::ColorImage::from_rgba_unmultiplied([out.width() as usize, out.height() as usize], out.as_raw()))
+            });
+            let r = match tex {
+                Some(t) => {
+                    let s = t.size_vec2();
+                    let scale = PREVIEW_W / s.x.max(s.y).max(1.0);
+                    ui.add(egui::Button::image(egui::Image::new(&t).fit_to_exact_size(s * scale)))
+                }
+                None => ui.add_sized([PREVIEW_W, 60.0], egui::Button::new(l)),
+            };
+            r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, l));
+            if r.on_hover_text(l).clicked() {
+                run(app, "picture.artisticEffect", json!({"effect": e}));
+                ui.close();
+            }
+            if i % 5 == 4 {
+                ui.end_row();
+            }
+        }
+    });
 }

@@ -167,6 +167,12 @@ pub const UI_COMMANDS: &[(&str, &str, Option<&str>, &str)] = &[
     ("app.insertVideoDialog", "Video from File…", None, "{}"),
     ("app.onlineVideoDialog", "Online Video…", None, "{}"),
     (
+        "app.chartFromSheetDialog",
+        "Chart from a Spreadsheet…",
+        None,
+        "{new?: bool (a new chart even when one is selected), path?: the file (else a file picker)}",
+    ),
+    (
         "app.insertOnlineVideo",
         "Online Video from Address",
         None,

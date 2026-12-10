@@ -25,6 +25,8 @@ serde = { workspace = true }
 serde_json = { workspace = true }
 log = { workspace = true }
 image = { workspace = true }
+# Draws Quill's SVG icons (icons/quill), so the Sedge apps share their look.
+resvg = { version = "0.45", default-features = false }
 web-time = { workspace = true }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]

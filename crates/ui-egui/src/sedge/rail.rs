@@ -13,6 +13,16 @@ use crate::theme::Tokens;
 pub const WIDTH: f32 = 48.0;
 const BUTTON: f32 = 38.0;
 
+/// Quill's own rail icon for the toolbars that match one of its panels.
+pub fn tab_svg(tab: &str) -> Option<&'static str> {
+    match tab {
+        "Insert" => Some("insertPanel"),
+        "Draw" => Some("draw"),
+        "View" => Some("railView"),
+        _ => None,
+    }
+}
+
 /// The icon for toolbar `tab`.
 pub fn tab_icon(tab: &str) -> Icon {
     match tab {
@@ -38,7 +48,7 @@ pub fn tab_icon(tab: &str) -> Icon {
 }
 
 /// One rail button; clicked → true.
-fn button(ui: &mut Ui, icon: Icon, tip: &str, active: bool, contextual: bool) -> bool {
+fn button(ui: &mut Ui, (icon, svg): (Icon, Option<&str>), tip: &str, active: bool, contextual: bool) -> bool {
     let t = Tokens::get(ui.ctx());
     let (rect, resp) = ui.allocate_exact_size(vec2(WIDTH, BUTTON + 2.0), Sense::click());
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Tab, true, active, tip));
@@ -53,7 +63,9 @@ fn button(ui: &mut Ui, icon: Icon, tip: &str, active: bool, contextual: bool) ->
         p.rect_filled(b, CornerRadius::same(10), t.hover);
     }
     let ink = if contextual && !active { t.contextual } else { t.text };
-    icons::paint(p, b.shrink(10.0), icon, ink, false);
+    if !svg.is_some_and(|n| icons::svg::paint_named(p, b.shrink(10.0), n, ink, false)) {
+        icons::paint(p, b.shrink(10.0), icon, ink, false);
+    }
     let resp = resp.on_hover_text(tip);
     resp.clicked()
 }
@@ -66,14 +78,14 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
         let ctx_tabs = crate::ribbon::contextual(app);
         let mut pick = None;
         ui.add_space(4.0);
-        if button(ui, Icon::Assistant, "Assistant", app.ui.pane.as_deref() == Some("assistant"), false) {
+        if button(ui, (Icon::Assistant, None), "Assistant", app.ui.pane.as_deref() == Some("assistant"), false) {
             let _ = app.run("view.pane", json!({"pane": "assistant", "toggle": true}));
         }
         let (r, _) = ui.allocate_exact_size(vec2(WIDTH, 9.0), Sense::hover());
         ui.painter().hline(r.x_range().shrink(12.0), r.center().y, egui::Stroke::new(1.0, t.separator));
         for tab in crate::ribbon::TABS {
             let active = app.ui.tab == tab && !app.ui.ribbon_collapsed;
-            if button(ui, tab_icon(tab), tab, active, false) {
+            if button(ui, (tab_icon(tab), tab_svg(tab)), tab, active, false) {
                 pick = Some(tab.to_string());
             }
         }
@@ -83,7 +95,7 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
             ui.painter().hline(r.x_range().shrink(12.0), r.center().y, egui::Stroke::new(1.0, t.separator));
             for tab in &ctx_tabs {
                 let active = app.ui.tab == *tab && !app.ui.ribbon_collapsed;
-                if button(ui, tab_icon(tab), crate::ribbon::tab_label(tab), active, true) {
+                if button(ui, (tab_icon(tab), tab_svg(tab)), crate::ribbon::tab_label(tab), active, true) {
                     pick = Some((*tab).to_string());
                 }
             }
@@ -94,15 +106,15 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
         if free > 0.0 {
             ui.add_space(free);
         }
-        if button(ui, Icon::Grid, "Templates", app.ui.pane.as_deref() == Some("templates"), false) {
+        if button(ui, (Icon::Grid, Some("railTemplates")), "Templates", app.ui.pane.as_deref() == Some("templates"), false) {
             let _ = app.run("view.pane", json!({"pane": "templates", "toggle": true}));
         }
-        if button(ui, Icon::Help, "Help", app.sedge.help.open, false) {
+        if button(ui, (Icon::Help, None), "Help", app.sedge.help.open, false) {
             app.sedge.help.open = !app.sedge.help.open;
         }
         let (icon, tip) =
             if app.ui.ribbon_collapsed { (Icon::Expand, "Show the toolbar (Ctrl+F1)") } else { (Icon::Collapse, "Hide the toolbar (Ctrl+F1)") };
-        if button(ui, icon, tip, false, false) {
+        if button(ui, (icon, None), tip, false, false) {
             let _ = app.run("view.collapseRibbon", json!({}));
         }
         if let Some(tab) = pick {

@@ -59,6 +59,7 @@ macro_rules! icons {
 
 mod draw;
 mod geometry;
+pub mod svg;
 
 use draw::draw;
 use geometry::Pen;
@@ -348,6 +349,11 @@ fn stroke_width(size: f32) -> f32 {
 pub fn paint(painter: &egui::Painter, rect: egui::Rect, icon: Icon, ink: egui::Color32, disabled: bool) {
     let size = rect.width().min(rect.height());
     if !size.is_finite() || size <= 0.5 {
+        return;
+    }
+    if let Some(name) = svg::name_for(icon)
+        && svg::paint_named(painter, rect, name, ink, disabled)
+    {
         return;
     }
     let origin = rect.center() - vec2(size * 0.5, size * 0.5);

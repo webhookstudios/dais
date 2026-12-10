@@ -20,6 +20,7 @@ mod draw;
 mod galleries;
 mod home;
 mod insert;
+pub(crate) use insert::chart_menu_types;
 mod masters;
 mod picture_format;
 mod playback;

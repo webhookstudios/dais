@@ -10,6 +10,11 @@ use crate::theme::{self, Tokens};
 
 /// A square icon button (no label; the tip names it and, when greyed out, says what to do first).
 pub fn icon_button(ui: &mut Ui, icon: Icon, tip: &str, enabled: bool, on: bool, size: f32) -> egui::Response {
+    icon_button_svg(ui, (icon, None), tip, enabled, on, size)
+}
+
+/// [`icon_button`] drawing Quill's SVG `svg` when there is one.
+pub fn icon_button_svg(ui: &mut Ui, (icon, svg): (Icon, Option<&str>), tip: &str, enabled: bool, on: bool, size: f32) -> egui::Response {
     let t = Tokens::get(ui.ctx());
     let (rect, resp) = ui.allocate_exact_size(vec2(size, size), if enabled { Sense::click() } else { Sense::hover() });
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, enabled, on, tip));
@@ -26,7 +31,9 @@ pub fn icon_button(ui: &mut Ui, icon: Icon, tip: &str, enabled: bool, on: bool, 
         ui.painter().rect_filled(rect, CornerRadius::same(8), c);
     }
     let inset = (size - 18.0).max(2.0) / 2.0;
-    icons::paint(ui.painter(), rect.shrink(inset), icon, t.text, !enabled);
+    if !svg.is_some_and(|n| icons::svg::paint_named(ui.painter(), rect.shrink(inset), n, t.text, !enabled)) {
+        icons::paint(ui.painter(), rect.shrink(inset), icon, t.text, !enabled);
+    }
     resp.on_hover_text(tip)
 }
 
@@ -197,9 +204,9 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
         r.add_space(4.0);
         super::appearance::button(app, &mut r, control_h);
         let pane = app.ui.pane.clone();
-        if icon_button(
+        if icon_button_svg(
             &mut r,
-            Icon::ShapeFill,
+            (Icon::ShapeFill, Some("formatPanel")),
             if has_doc { "Format pane" } else { "Format pane: open a presentation first" },
             has_doc,
             pane.as_deref() == Some("format"),

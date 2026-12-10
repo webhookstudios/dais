@@ -9,6 +9,10 @@ description = "Dais engine: sessions, undo history, selection, the command regis
 workspace = true
 
 [dependencies]
+craft-sheet = { workspace = true }
+craft-xlsx = { workspace = true }
+craft-xls = { workspace = true }
+craft-ods = { workspace = true }
 craft-mime = { workspace = true }
 dais-geom = { workspace = true }
 dais-color = { workspace = true }
@@ -30,6 +34,7 @@ image = { workspace = true }
 chrono = { workspace = true }
 
 [dev-dependencies]
+craft-xlsx = { workspace = true, features = ["test-support"] }
 dais-anim = { workspace = true }
 zip = { workspace = true }
 

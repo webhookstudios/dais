@@ -5,6 +5,7 @@
 pub mod appearance;
 pub mod assistant;
 mod assistant_tools;
+pub mod chart_data;
 pub mod header;
 pub mod help;
 pub mod online_video;
@@ -26,6 +27,8 @@ pub struct State {
     pub settings_dir: Option<std::path::PathBuf>,
     /// Insert › Video › Online Video: its window and download.
     pub online: online_video::Online,
+    /// Chart from a Spreadsheet: the file whose cells are being picked.
+    pub sheet_pick: Option<chart_data::SheetPick>,
 }
 
 impl Default for State {
@@ -37,6 +40,7 @@ impl Default for State {
             setup_open: false,
             settings_dir: if cfg!(test) { None } else { assistant::settings_dir() },
             online: online_video::Online::default(),
+            sheet_pick: None,
         }
     }
 }
@@ -47,6 +51,7 @@ pub fn windows(app: &mut crate::SlideApp, ctx: &egui::Context) {
     help::window(app, ctx);
     setup::window(app, ctx);
     online_video::window(app, ctx);
+    chart_data::picker_window(app, ctx);
 }
 
 #[cfg(test)]

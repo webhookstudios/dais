@@ -230,6 +230,23 @@ fn shape_items(app: &mut SlideApp, ui: &mut egui::Ui) {
         let _ = app.run("shape.lock", json!({"locked": !locked}));
         ui.close();
     }
+    let chart = app.session.active().is_some_and(|d| d.selected_shapes().iter().any(|s| matches!(s.kind, dais_model::ShapeKind::Chart(_))));
+    if chart {
+        ui.separator();
+        if ui.button("Edit Chart Data…").clicked() {
+            app.dialog = Some(crate::dialogs::Dialog::new("chartData"));
+            ui.close();
+        }
+        if ui.button("Chart Data from a Spreadsheet…").clicked() {
+            let _ = app.run("app.chartFromSheetDialog", json!({}));
+            ui.close();
+        }
+        ui.menu_button("Change Chart Type", |ui| {
+            let id = app.session.active().and_then(|d| d.selection.shapes.first().copied());
+            crate::sedge::chart_data::gallery(app, ui, id);
+        });
+        ui.separator();
+    }
     let picture = app.session.active().is_some_and(|d| d.selected_shapes().iter().any(|s| matches!(s.kind, dais_model::ShapeKind::Picture { .. })));
     if picture && ui.button("Change Picture…").clicked() {
         let _ = app.run("app.changePictureDialog", json!({}));

@@ -8,7 +8,7 @@ Dais contains **no Microsoft, Adobe, Avid or Autodesk iconography, images, fonts
 templates or other assets**. Its themes, colour schemes, layouts, preset-shape geometry, sample
 deck, designs and UI icons are original work of the DeckCraft contributors and Webhook Studios (drawn or generated in code).
 Icons placed from Insert › Icons are Lucide paths (ISC; Feather-derived icons MIT), not Microsoft
-artwork. The ribbon and menu icons stay original drawings.
+artwork. The ribbon, menu and rail icons are original drawings: Dais's own (drawn in code) and, where an icon means the same thing in both apps, Quill's SVG set (see below), so the Sedge apps look alike.
 
 ## In this repository
 
@@ -19,6 +19,7 @@ artwork. The ribbon and menu icons stay original drawings.
 | `assets/fonts/PublicSans-Regular.ttf`, `assets/fonts/PublicSans-Medium.ttf`, `assets/fonts/PublicSans-SemiBold.ttf` | U.S. Web Design System (based on Libre Franklin by Impallari Type) | https://github.com/uswds/public-sans | OFL-1.1 (`assets/fonts/OFL-PublicSans.txt`) | Interface font and the Sedge design's body font |
 | `assets/fonts/YoungSerif-Regular.ttf` | The Young Serif Project Authors | https://github.com/noirblancrouge/YoungSerif | OFL-1.1 (`assets/fonts/OFL-YoungSerif.txt`) | Display headings and the Sedge design's headings |
 | `assets/fonts/OFL-PublicSans.txt`, `assets/fonts/OFL-YoungSerif.txt` | (licence texts) | upstream projects | — | Font licences |
+| `crates/ui-egui/icons/quill/*.svg` (135 icons) | Webhook Studios (Quill contributors) | copied unchanged from Quill's icon set (`quill/crates/ui-egui/icons`), original drawings made for Quill | MIT OR Apache-2.0 | Toolbar, rail and header icons shared with Quill, rendered with resvg in the theme's ink and accent |
 | `assets/themes/*.json` (12 Sedge palettes) | Webhook Studios | generated from `sedge-design/themes.json` (Webhook Studios' Sedge design kit) | MIT OR Apache-2.0 | Interface color themes |
 | `packaging/macos/dmg/background.svg` | @XusBadia | DeckCraft macOS DMG window background, original work for this repository (2026-10-08), derived from the DeckCraft app icon (since replaced by `assets/app-icon/dais-1024.png`) (referenced via `<image>`, not copied); text is outlined Inter / JetBrains Mono glyph paths | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | Finder window of the macOS DMG; `packaging/macos/dmg/generate.py` renders it to `background.tiff` |
 | `packaging/macos/dmg/background.tiff` | @XusBadia | Rendered from `packaging/macos/dmg/background.svg` by `packaging/macos/dmg/generate.py` | MIT OR Apache-2.0 (`LICENSE-MIT`, `LICENSE-APACHE`) | 1x + 2x HiDPI TIFF for the macOS DMG window; includes the app icon (see its row) and LittleCMS's built-in sRGB profile ("No copyright, use freely") |

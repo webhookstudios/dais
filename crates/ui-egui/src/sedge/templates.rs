@@ -16,8 +16,10 @@ use crate::SlideApp;
 use crate::theme::{self, Tokens};
 
 /// Slides rendered for a preview, at most.
+#[cfg(not(target_arch = "wasm32"))]
 const PREVIEW_SLIDES: usize = 8;
 /// Width of a rendered preview, in pixels.
+#[cfg(not(target_arch = "wasm32"))]
 const PREVIEW_W: u32 = 360;
 /// Seconds each slide shows while the pointer rests on a tile.
 const FLIP_SECS: f64 = 1.1;
@@ -38,6 +40,7 @@ pub struct Entry {
 enum Preview {
     #[cfg(not(target_arch = "wasm32"))]
     Loading(std::sync::mpsc::Receiver<Option<Vec<egui::ColorImage>>>),
+    #[cfg_attr(target_arch = "wasm32", expect(dead_code, reason = "the web build renders no previews"))]
     Ready(Vec<egui::TextureHandle>),
     Failed,
 }

@@ -19,9 +19,11 @@ use serde_json::json;
 use crate::SlideApp;
 
 /// The largest video file downloaded (the same 2 GB a picked file is limited to in practice).
+#[cfg(not(target_arch = "wasm32"))]
 const MAX_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 const FILE_EXTS: &[&str] = &["mp4", "m4v", "mov", "webm", "mkv"];
 /// The size of the picture made for a video page: 16:9.
+#[cfg(not(target_arch = "wasm32"))]
 const TILE: (u32, u32) = (960, 540);
 
 /// What a web address points at.
@@ -122,6 +124,7 @@ pub(crate) fn embed_url(page: &str) -> Option<String> {
 }
 
 /// A finished download, waiting for the window's thread to insert it.
+#[cfg_attr(target_arch = "wasm32", expect(dead_code, reason = "the web build downloads nothing"))]
 enum Ready {
     File { path: PathBuf, name: String },
     Page { url: String, title: Option<String>, png: Vec<u8> },
@@ -383,6 +386,7 @@ fn page_details(url: &str, site: &Site) -> (Option<String>, Option<Vec<u8>>) {
 
 /// A 16:9 picture for a video page: its thumbnail (cropped to fill) or a plain dark field, with a
 /// play badge in the middle.
+#[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn tile(thumb: Option<&[u8]>) -> Vec<u8> {
     let (w, h) = TILE;
     let mut img = thumb
@@ -414,10 +418,12 @@ pub(crate) fn tile(thumb: Option<&[u8]>) -> Vec<u8> {
     out.into_inner()
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn percent_encode(s: &str) -> String {
     s.bytes().map(|b| if b.is_ascii_alphanumeric() || b"-_.~".contains(&b) { (b as char).to_string() } else { format!("%{b:02X}") }).collect()
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 fn percent_decode(s: &str) -> String {
     let b = s.as_bytes();
     let mut out = Vec::with_capacity(b.len());

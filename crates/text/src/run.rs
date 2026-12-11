@@ -53,6 +53,17 @@ pub struct RunEffects {
     pub shadow: Option<TextShadow>,
     /// Glow colour (with its alpha) and radius in points.
     pub glow: Option<(Rgba, f64)>,
+    pub reflection: Option<TextReflection>,
+}
+
+/// A mirror image under the text, fading out: its starting opacity (0–1), how far down it fades
+/// out (a fraction of the text's height), its gap below the text and its blur, in points.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct TextReflection {
+    pub alpha: f64,
+    pub end_pos: f64,
+    pub dist: f64,
+    pub blur: f64,
 }
 
 /// An outer shadow: colour (with its alpha), blur radius and offset in points.

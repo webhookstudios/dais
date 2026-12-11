@@ -26,7 +26,7 @@ pub fn specs() -> Vec<CommandSpec> {
             "Change Defaults",
             [],
             None,
-            "{theme?: built-in theme name (\"\" = the first), size?: widescreen|standard, author?, units?: inches|centimeters|points|pixels} → the defaults: what a blank new presentation starts with",
+            "{theme?: built-in theme name (\"\" = the first), size?: widescreen|standard, font?: font family for headings and body (\"\" = the design's own), author?, units?: inches|centimeters|points|pixels} → the defaults: what a blank new presentation starts with",
             always,
             set_defaults
         ),
@@ -112,6 +112,9 @@ fn set_defaults(s: &mut Session, p: &Value) -> Result<Value> {
             other => return Err(bad("file.defaults", format!("size “{other}” isn't widescreen or standard"))),
         };
     }
+    if let Some(font) = str_param(p, "font") {
+        s.prefs.default_font = font.trim().chars().take(128).collect();
+    }
     if let Some(author) = str_param(p, "author") {
         s.prefs.author = author.chars().take(256).collect();
     }
@@ -119,7 +122,9 @@ fn set_defaults(s: &mut Session, p: &Value) -> Result<Value> {
         s.prefs.units = serde_json::from_value(units.clone())
             .map_err(|_| bad("file.defaults", format!("units {units} aren't inches, centimeters, points or pixels")))?;
     }
-    Ok(json!({"theme": s.prefs.default_theme, "size": s.prefs.default_size, "author": s.prefs.author, "units": s.prefs.units}))
+    Ok(
+        json!({"theme": s.prefs.default_theme, "size": s.prefs.default_size, "font": s.prefs.default_font, "author": s.prefs.author, "units": s.prefs.units}),
+    )
 }
 
 /// The slide size a blank new presentation gets from the preferences.
@@ -198,7 +203,11 @@ fn new(s: &mut Session, p: &Value) -> Result<Value> {
         (doc, chosen)
     } else {
         let preferred = Some(s.prefs.default_theme.as_str()).filter(|n| !n.is_empty());
-        let theme = theme_name.or(preferred).and_then(theme_named).unwrap_or_default();
+        let mut theme = theme_name.or(preferred).and_then(theme_named).unwrap_or_default();
+        if !s.prefs.default_font.is_empty() {
+            theme.fonts.major.latin.clone_from(&s.prefs.default_font);
+            theme.fonts.minor.latin.clone_from(&s.prefs.default_font);
+        }
         (defaults::blank_presentation(size, theme, !bool_or(p, "blank", false)), None)
     };
     let slides = doc.slides.len();
@@ -898,6 +907,22 @@ mod tests {
         assert_eq!(v.len(), 100_000);
         assert!(v.windows(2).all(|w| w[0] < w[1]));
         assert_eq!(parse_slide_range("3, 1-3, 2", 3).unwrap(), vec![2, 0, 1]);
+    }
+
+    #[test]
+    fn a_default_font_dresses_new_blank_decks_but_not_templates() {
+        use serde_json::json;
+        let mut s = crate::Session::with_new();
+        s.execute("file.defaults", &json!({"font": "Public Sans"})).unwrap();
+        s.execute("file.new", &json!({})).unwrap();
+        let fonts = &s.active().unwrap().doc.masters[0].theme.fonts;
+        assert_eq!((fonts.major.latin.as_str(), fonts.minor.latin.as_str()), ("Public Sans", "Public Sans"));
+        let starter = crate::templates::starters()[0].name;
+        s.execute("file.new", &json!({"template": starter})).unwrap();
+        assert_ne!(s.active().unwrap().doc.masters[0].theme.fonts.minor.latin, "Public Sans", "a template keeps its own fonts");
+        s.execute("file.defaults", &json!({"font": ""})).unwrap();
+        s.execute("file.new", &json!({})).unwrap();
+        assert_ne!(s.active().unwrap().doc.masters[0].theme.fonts.minor.latin, "Public Sans", "cleared: the design's own font again");
     }
 
     #[test]

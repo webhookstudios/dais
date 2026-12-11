@@ -119,6 +119,25 @@ pub fn window(app: &mut SlideApp, ctx: &egui::Context) {
                         }
                     }
                 });
+                ui.horizontal(|ui| {
+                    ui.label("Font");
+                    let current = app.session.prefs.default_font.clone();
+                    let own = "The design's own";
+                    let shown = if current.is_empty() { own.to_string() } else { current.clone() };
+                    let fams = dais_fonts::FontDb::global().families();
+                    let r = craft_ui::ComboBox::from_id_salt("sedge.setup.font").selected_text(&shown).width(200.0).height(320.0).show_ui(ui, |ui| {
+                        if ui.selectable_label(current.is_empty(), own).clicked() {
+                            let _ = app.run("file.defaults", json!({"font": ""}));
+                        }
+                        ui.separator();
+                        for f in &fams {
+                            if ui.selectable_label(current == *f, f).clicked() {
+                                let _ = app.run("file.defaults", json!({"font": f}));
+                            }
+                        }
+                    });
+                    r.response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, true, format!("Font {shown}")));
+                });
                 heading(ui, &t, "You");
                 ui.horizontal(|ui| {
                     let label = ui.label("Name on comments");

@@ -378,6 +378,8 @@ pub struct Prefs {
     pub default_theme: String,
     /// The slide shape of a new presentation: `widescreen` (16:9) or `standard` (4:3).
     pub default_size: String,
+    /// The font a blank new presentation uses for headings and body text (empty = the design's own).
+    pub default_font: String,
 }
 
 impl Default for Prefs {
@@ -404,6 +406,7 @@ impl Default for Prefs {
             units: dais_geom::Unit::Inches,
             default_theme: String::new(),
             default_size: "widescreen".into(),
+            default_font: String::new(),
         }
     }
 }
@@ -426,6 +429,9 @@ impl Prefs {
         }
         if self.default_size != "standard" {
             self.default_size = d.default_size;
+        }
+        if self.default_font.chars().count() > 128 {
+            self.default_font.clear();
         }
         if self.author.chars().count() > 256 {
             self.author = self.author.chars().take(256).collect();

@@ -283,15 +283,22 @@ fn word_art_gallery(app: &mut SlideApp, ui: &mut Ui) {
     let theme = app.session.active().map_or(0, |d| crate::textures::theme_key(&d.doc, slide));
     egui::Grid::new("wordArtGallery").spacing(vec2(6.0, 6.0)).show(ui, |ui| {
         for (i, name) in dais_engine::cmd::insert::WORD_ART_STYLES.iter().enumerate() {
-            let shape = dais_engine::cmd::insert::word_art_shape(dais_geom::Xfrm::new(0.0, 0.0, 200.0, 80.0), "Abc", i);
+            // A box tall enough for the effects below the letters (the preview is drawn only
+            // inside the shape's own box): Reflection's text sits at the top, its mirror under it.
+            let mut shape = dais_engine::cmd::insert::word_art_shape(dais_geom::Xfrm::new(0.0, 0.0, 200.0, 110.0), "Abc", i);
+            if let Some(t) = shape.text.as_mut() {
+                t.body.anchor = Some(if *name == "Reflection" { dais_model::text::Anchor::Top } else { dais_model::text::Anchor::Middle });
+            }
+            // On the slide's own background color, so light text on a dark design still shows.
+            shape.fill = Some(dais_model::Fill::solid(dais_model::style::ColorRef::scheme(dais_color::SchemeSlot::Bg1)));
             let tex =
-                app.session.active().and_then(|d| app.textures.shape_preview(&ctx, &d.doc, slide, &format!("wordart{i}|{theme:x}"), shape, 240));
+                app.session.active().and_then(|d| app.textures.shape_preview(&ctx, &d.doc, slide, &format!("wordart{i}|{theme:x}|v3"), shape, 240));
             let r = ui
                 .vertical_centered(|ui| {
                     ui.set_width(124.0);
                     let r = match &tex {
-                        Some(t) => ui.add(egui::Button::image(egui::Image::new(t).fit_to_exact_size(vec2(120.0, 48.0)))),
-                        None => ui.add_sized([120.0, 48.0], egui::Button::new(*name)),
+                        Some(t) => ui.add(egui::Button::image(egui::Image::new(t).fit_to_exact_size(vec2(120.0, 66.0)))),
+                        None => ui.add_sized([120.0, 66.0], egui::Button::new(*name)),
                     };
                     ui.add(egui::Label::new(egui::RichText::new(*name).small()).selectable(false));
                     r.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, *name));

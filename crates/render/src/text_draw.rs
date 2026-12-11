@@ -136,6 +136,12 @@ pub fn draw_layout_with(ctx: &mut RenderContext, l: &dais_text::TextLayout, tr: 
         }
     }
     for run in &l.runs {
+        let ps = para(run.para);
+        if ps.visible && ps.opacity > 0.001 {
+            text_reflection(ctx, run, m * Affine::translate(ps.offset), ps.opacity);
+        }
+    }
+    for run in &l.runs {
         if (run.alpha <= 0.0 || run.color.a == 0) && run.outline.is_none() {
             continue;
         }
@@ -342,6 +348,47 @@ fn text_effect(ctx: &mut RenderContext, run: &dais_text::GlyphRun, which: TextEf
             ctx.stroke_path(&path);
         }
     }
+    ctx.pop_layer();
+}
+
+/// Draw `run`'s reflection (if it has one): its glyphs mirrored under the line, fading out.
+fn text_reflection(ctx: &mut RenderContext, run: &dais_text::GlyphRun, m: Affine, opacity: f64) {
+    let Some(rf) = run.effects.and_then(|fx| fx.reflection) else { return };
+    let alpha = rf.alpha * run.alpha * (run.color.a as f64 / 255.0) * opacity;
+    if alpha <= 0.0 || run.glyphs.is_empty() {
+        return;
+    }
+    let k = run.size / run.face.upem.max(1.0);
+    let skew = if run.fake_italic { Affine::new([1.0, 0.0, -0.2, 1.0, 0.0, 0.0]) } else { Affine::IDENTITY };
+    let (descent, height) = (run.face.descent.abs() * k, (run.face.ascent.abs() + run.face.descent.abs()) * k);
+    let baseline = run.glyphs.iter().map(|g| g.2).fold(f64::NEG_INFINITY, f64::max);
+    let (x0, x1) = run.glyphs.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(a, b), g| (a.min(g.1), b.max(g.1)));
+    if !(baseline.is_finite() && x0.is_finite() && height > 0.0) {
+        return;
+    }
+    // The mirror line is the bottom of the letters (the descent), plus the gap.
+    let axis = baseline + descent + rf.dist;
+    let flip = Affine::translate((0.0, 2.0 * axis)) * Affine::scale_non_uniform(1.0, -1.0);
+    let fade = (height * rf.end_pos).max(1.0);
+    ctx.set_transform(Affine::IDENTITY);
+    ctx.push_layer(None, None, Some(alpha as f32), None, Some(blur(rf.blur * 0.5 * scale_of(m))));
+    ctx.set_paint(color(run.color.with_alpha(255), 1.0));
+    for (gid, x, y) in &run.glyphs {
+        let path = glyph(&run.face, *gid);
+        if path.elements().is_empty() {
+            continue;
+        }
+        ctx.set_transform(m * flip * glyph_place(run, *gid, *x, *y) * skew * Affine::scale(k));
+        ctx.fill_path(&path);
+    }
+    // Fade from the mirror line down.
+    ctx.set_transform(m);
+    ctx.push_layer(None, Some(peniko::BlendMode::new(peniko::Mix::Normal, peniko::Compose::DestIn)), None, None, None);
+    let grad = peniko::Gradient::new_linear(kurbo::Point::new(0.0, axis), kurbo::Point::new(0.0, axis + fade))
+        .with_stops([(0.0, peniko::Color::from_rgba8(0, 0, 0, 255)), (1.0, peniko::Color::from_rgba8(0, 0, 0, 0))].as_slice());
+    ctx.set_paint(grad);
+    ctx.fill_rect(&Rect::new(x0 - run.size, axis - 2.0, x1 + 2.0 * run.size, axis + height + 4.0));
+    ctx.pop_layer();
     ctx.pop_layer();
 }
 

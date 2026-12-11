@@ -138,6 +138,32 @@ fn text_draws_ink() {
 }
 
 #[test]
+fn a_text_reflection_mirrors_the_letters_below_them() {
+    // Dark text in the top half of a tall box: with a reflection, ink shows under the letters,
+    // fading out; without one, the space under them stays white.
+    let ink_below = |reflect: bool| {
+        let mut sh = Shape { id: ShapeId(502), xfrm: Some(Xfrm::new(100.0, 40.0, 700.0, 400.0)), text_box: true, ..Default::default() };
+        let mut t = TextBody::from_text("HELLO");
+        t.body.anchor = Some(dais_model::text::Anchor::Top);
+        let r = &mut t.paragraphs[0].runs[0].props;
+        r.size = Some(120.0);
+        if reflect {
+            r.reflection = Some(dais_model::style::Reflection { start_alpha: 0.8, end_pos: 0.6, dist: 2.0, ..Default::default() });
+        }
+        sh.text = Some(t);
+        let img = render_slide(&deck_with(vec![sh]), 0, &RenderOpts { scale: 0.5, ..Default::default() });
+        let ink = |y0: u32, y1: u32| (y0..y1).flat_map(|y| (0..img.width).map(move |x| (x, y))).filter(|&(x, y)| img.pixel(x, y)[0] < 200).count();
+        // Letters: about 20–110 pt down the box; their mirror: below that.
+        (ink(40, 90), ink(105, 150))
+    };
+    let (letters, plain) = ink_below(false);
+    let (letters_too, mirrored) = ink_below(true);
+    assert!(letters > 200 && letters_too > 200, "the letters draw either way: {letters}, {letters_too}");
+    assert!(plain < 20, "no reflection, nothing under the letters: {plain}");
+    assert!(mirrored > plain + 200, "the reflection draws under the letters: {mirrored}");
+}
+
+#[test]
 fn every_preset_renders_without_panic() {
     let shapes: Vec<Shape> = dais_geom::preset::CATALOG
         .iter()

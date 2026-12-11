@@ -1416,8 +1416,8 @@ fn layout_change_keeps_text() {
 #[test]
 fn themes_and_slide_size() {
     let mut s = session();
-    s.execute("design.theme", &json!({"name": "Studio"})).unwrap();
-    assert_eq!(s.doc().unwrap().doc.masters[0].theme.name, "Studio");
+    s.execute("design.theme", &json!({"name": "Petal"})).unwrap();
+    assert_eq!(s.doc().unwrap().doc.masters[0].theme.name, "Petal");
     s.execute("design.slideSize", &json!({"preset": "standard"})).unwrap();
     assert_eq!(s.doc().unwrap().doc.slide_size.width, 720.0);
     s.execute("design.slideSize", &json!({"preset": "widescreen", "orientation": "portrait"})).unwrap();
@@ -3978,7 +3978,7 @@ fn paste_special_keeps_source_look_picture_or_text() {
         d.doc.master_for(sl).unwrap().0.scheme().get(dais_color::SchemeSlot::Accent1)
     };
     s.execute("edit.copy", &json!({})).unwrap();
-    s.execute("design.theme", &json!({"name": "Studio"})).unwrap();
+    s.execute("design.theme", &json!({"name": "Petal"})).unwrap();
     {
         let d = s.doc().unwrap();
         let sl = d.current_slide().unwrap();
@@ -7192,7 +7192,7 @@ fn action_button_fill_follows_the_theme() {
     };
     let before = fill(&mut s);
     assert!(before.as_str().is_some_and(|f| f.starts_with('#')), "{before}");
-    s.execute("design.theme", &json!({"name": "Studio"})).unwrap();
+    s.execute("design.theme", &json!({"name": "Petal"})).unwrap();
     let after = fill(&mut s);
     assert_ne!(before, after, "the button takes the new theme's accent1");
     let st = s.doc().unwrap();

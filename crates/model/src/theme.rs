@@ -223,6 +223,15 @@ pub fn builtin_themes() -> Vec<Theme> {
             "Lato",
         ),
         t(
+            "Archive",
+            scheme(
+                "Archive",
+                ["2B2A28", "F5EFE3", "4A3F35", "E8DFCF", "8C5A3C", "3F5E5A", "A0823C", "6E4A6B", "5C6F8A", "9A3B3B", "8C5A3C", "6E4A6B"],
+            ),
+            "Playfair Display",
+            "Lato",
+        ),
+        t(
             "Summit",
             scheme(
                 "Summit",
@@ -241,13 +250,19 @@ pub fn builtin_themes() -> Vec<Theme> {
             "Nunito Sans",
         ),
         t(
-            "Notebook",
+            "Easel",
+            scheme("Easel", ["2B3440", "FFFFFF", "1F5F8B", "EEF2F6", "2A8FBD", "E8655A", "3FA27A", "F2B43C", "7A6FC4", "5B6B7D", "2A8FBD", "7A6FC4"]),
+            "Poppins",
+            "Lato",
+        ),
+        t(
+            "Homeroom",
             scheme(
-                "Notebook",
-                ["2A2F3A", "FFFFFF", "1F3A5F", "EEF3F9", "2F6DB5", "E26D5C", "3E9E6E", "F2B134", "8A6FB5", "4BA3A3", "2F6DB5", "8A6FB5"],
+                "Homeroom",
+                ["1E2547", "FFFFFF", "34437E", "F3F4F9", "F06A8A", "4CC38A", "F4C542", "4FC3E0", "9B7BE0", "F28C38", "4F6BD8", "9B7BE0"],
             ),
-            "Merriweather",
-            "Open Sans",
+            "Poppins",
+            "Nunito Sans",
         ),
         t(
             "Crayon Box",
@@ -259,27 +274,33 @@ pub fn builtin_themes() -> Vec<Theme> {
             "Nunito Sans",
         ),
         t(
-            "Studio",
-            scheme(
-                "Studio",
-                ["141414", "FFFFFF", "2A2A2A", "F4EFE6", "F2643D", "2E4057", "F5B83D", "5A8F7B", "B23A48", "6C757D", "F2643D", "2E4057"],
-            ),
-            "Playfair Display",
-            "Lato",
-        ),
-        t(
             "Prism",
             scheme("Prism", ["F6F2FF", "120F24", "231E40", "E9E3FF", "FF4FA3", "32D6FF", "8A5CFF", "FFC24B", "4BE3A0", "FF7A59", "32D6FF", "8A5CFF"]),
             "Montserrat",
             "Inter",
         ),
         t(
-            "Terrazzo",
+            "Petal",
+            scheme("Petal", ["2E3A4F", "FFFFFF", "5D7393", "F5F8FC", "C77B7B", "6F8FB8", "E8AFAE", "3F5A7A", "A3B9D6", "D9A15B", "3F5A7A", "C77B7B"]),
+            "Nunito Sans",
+            "Lato",
+        ),
+        t(
+            "Nebula",
             scheme(
-                "Terrazzo",
-                ["2D2A26", "FFFFFF", "4A3F35", "F3ECE2", "E07A5F", "3D405B", "81B29A", "F2CC8F", "B5838D", "6D9DC5", "3D405B", "B5838D"],
+                "Nebula",
+                ["F7F2FF", "1A0B3A", "E9DDFF", "2A1458", "FF3FB4", "9A3CFF", "5B7CFF", "3DDBF0", "FFC14D", "FF7A90", "FF8FD6", "B88CFF"],
             ),
-            "Poppins",
+            "Montserrat",
+            "Inter",
+        ),
+        t(
+            "Violet",
+            scheme(
+                "Violet",
+                ["F4F0FF", "160C33", "DCD0FF", "24154F", "9B7BFF", "C9B6FF", "6E4BFF", "4FD1C5", "FFB86B", "FF6F91", "B9A3FF", "C9B6FF"],
+            ),
+            "Montserrat",
             "Lato",
         ),
     ]

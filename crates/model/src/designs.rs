@@ -31,7 +31,7 @@ impl Ink {
 }
 
 use Ink::{Hex, Slot};
-use SchemeSlot::{Accent1 as A1, Accent2 as A2, Accent3 as A3, Accent4 as A4, Accent5 as A5, Accent6 as A6, Dk1, Dk2, Lt1, Lt2};
+use SchemeSlot::{Accent1 as A1, Accent2 as A2, Accent3 as A3, Accent4 as A4, Dk1, Dk2, Lt1, Lt2};
 
 /// One art shape on the 960 × 540 grid.
 #[derive(Clone, Copy)]
@@ -58,6 +58,9 @@ const fn fade(preset: &'static str, rect: [f64; 4], ink: Ink, to: Ink) -> Art {
 const fn ring(rect: [f64; 4], ink: Ink, width: f64) -> Art {
     Art { preset: "ellipse", rect, rot: 0.0, ink, to: None, outline: Some(width) }
 }
+const fn frame(preset: &'static str, rect: [f64; 4], ink: Ink, width: f64) -> Art {
+    Art { preset, rect, rot: 0.0, ink, to: None, outline: Some(width) }
+}
 
 /// Where a design puts things.
 struct Design {
@@ -76,17 +79,6 @@ struct Design {
     section_light: bool,
     section: &'static [Art],
 }
-
-/// The lined page of the notebook design: a faint rule every 30 points below the title.
-const NOTEBOOK_LINES: [Art; 13] = {
-    let mut v = [art("rect", [0.0, 0.0, 0.0, 0.0], Hex("9DB7D5", 55)); 13];
-    let mut i = 0;
-    while i < 13 {
-        v[i] = art("rect", [0.0, 148.0 + i as f64 * 30.0, 960.0, 1.0], Hex("9DB7D5", 55));
-        i += 1;
-    }
-    v
-};
 
 const DESIGNS: &[Design] = &[
     Design {
@@ -136,6 +128,43 @@ const DESIGNS: &[Design] = &[
         section: &[art("rect", [60.0, 232.0, 840.0, 3.0], Slot(A1, 100))],
     },
     Design {
+        name: "Archive",
+        background: Some(Hex("E8DFCF", 100)),
+        master: &[
+            art("rect", [0.0, 0.0, 960.0, 14.0], Hex("2B2A28", 100)),
+            art("rect", [0.0, 526.0, 960.0, 14.0], Hex("2B2A28", 100)),
+            art("rect", [0.0, 0.0, 14.0, 540.0], Hex("2B2A28", 100)),
+            art("rect", [946.0, 0.0, 14.0, 540.0], Hex("2B2A28", 100)),
+            frame("rect", [32.0, 30.0, 896.0, 480.0], Hex("2B2A28", 70), 1.2),
+            frame("rect", [38.0, 36.0, 884.0, 468.0], Hex("2B2A28", 45), 0.6),
+            art("diamond", [26.0, 24.0, 12.0, 12.0], Hex("2B2A28", 100)),
+            art("diamond", [922.0, 24.0, 12.0, 12.0], Hex("2B2A28", 100)),
+            art("diamond", [26.0, 504.0, 12.0, 12.0], Hex("2B2A28", 100)),
+            art("diamond", [922.0, 504.0, 12.0, 12.0], Hex("2B2A28", 100)),
+        ],
+        title_background: Some(Hex("E8DFCF", 100)),
+        title_light: false,
+        title: &[
+            art("rect", [0.0, 0.0, 960.0, 14.0], Hex("2B2A28", 100)),
+            art("rect", [0.0, 526.0, 960.0, 14.0], Hex("2B2A28", 100)),
+            art("rect", [0.0, 0.0, 14.0, 540.0], Hex("2B2A28", 100)),
+            art("rect", [946.0, 0.0, 14.0, 540.0], Hex("2B2A28", 100)),
+            frame("rect", [32.0, 30.0, 896.0, 480.0], Hex("2B2A28", 70), 1.2),
+            frame("rect", [38.0, 36.0, 884.0, 468.0], Hex("2B2A28", 45), 0.6),
+            art("rect", [300.0, 104.0, 160.0, 1.2], Slot(A1, 100)),
+            art("diamond", [472.0, 98.0, 16.0, 14.0], Slot(A1, 100)),
+            art("rect", [500.0, 104.0, 160.0, 1.2], Slot(A1, 100)),
+            art("rect", [300.0, 470.0, 360.0, 1.2], Hex("2B2A28", 60)),
+        ],
+        section_background: Some(Hex("2B2A28", 100)),
+        section_light: true,
+        section: &[
+            frame("rect", [32.0, 30.0, 896.0, 480.0], Hex("E8DFCF", 60), 1.2),
+            frame("rect", [38.0, 36.0, 884.0, 468.0], Hex("E8DFCF", 35), 0.6),
+            art("rect", [60.0, 232.0, 120.0, 3.0], Slot(A3, 100)),
+        ],
+    },
+    Design {
         name: "Summit",
         background: None,
         master: &[fade("ellipse", [700.0, -260.0, 520.0, 520.0], Slot(A1, 30), Slot(A1, 0)), art("rect", [60.0, 134.0, 60.0, 3.0], Slot(A1, 100))],
@@ -176,31 +205,80 @@ const DESIGNS: &[Design] = &[
         section: &[art("rect", [0.0, 520.0, 960.0, 20.0], Hex("6B4A2E", 100)), art("rect", [60.0, 232.0, 300.0, 3.0], Slot(A2, 100))],
     },
     Design {
-        name: "Notebook",
-        background: Some(Hex("FFFDF6", 100)),
-        master: &{
-            let mut v = [art("rect", [0.0, 0.0, 0.0, 0.0], Hex("E26D5C", 100)); 14];
-            let mut i = 0;
-            while i < 13 {
-                v[i] = NOTEBOOK_LINES[i];
-                i += 1;
-            }
-            v[13] = art("rect", [44.0, 0.0, 1.5, 540.0], Hex("E26D5C", 80));
-            v
-        },
-        title_background: Some(Hex("FFFDF6", 100)),
+        name: "Easel",
+        background: Some(Hex("D9DFE7", 100)),
+        master: &[
+            art("rect", [26.0, 16.0, 908.0, 470.0], Hex("FBFCFD", 100)),
+            frame("rect", [26.0, 16.0, 908.0, 470.0], Hex("3A3F47", 100), 7.0),
+            art("rect", [0.0, 492.0, 960.0, 48.0], Hex("C29A6B", 100)),
+            art("rect", [0.0, 492.0, 960.0, 5.0], Hex("94704A", 100)),
+            art("roundRect", [600.0, 480.0, 72.0, 12.0], Slot(A1, 100)),
+            art("roundRect", [682.0, 481.0, 58.0, 11.0], Slot(A2, 100)),
+            art("rect", [766.0, 474.0, 62.0, 18.0], Hex("4A4F57", 100)),
+            art("rect", [766.0, 474.0, 62.0, 6.0], Hex("EFE4CF", 100)),
+        ],
+        title_background: Some(Hex("D9DFE7", 100)),
         title_light: false,
         title: &[
-            art("rect", [44.0, 0.0, 1.5, 540.0], Hex("E26D5C", 80)),
-            art("ellipse", [14.0, 100.0, 16.0, 16.0], Hex("E9E4D6", 100)),
-            art("ellipse", [14.0, 262.0, 16.0, 16.0], Hex("E9E4D6", 100)),
-            art("ellipse", [14.0, 424.0, 16.0, 16.0], Hex("E9E4D6", 100)),
-            turned("rect", [690.0, 40.0, 180.0, 34.0], 6.0, Hex("F6D365", 75)),
-            art("rect", [120.0, 280.0, 720.0, 1.0], Hex("9DB7D5", 90)),
+            art("rect", [26.0, 16.0, 908.0, 470.0], Hex("FBFCFD", 100)),
+            frame("rect", [26.0, 16.0, 908.0, 470.0], Hex("3A3F47", 100), 7.0),
+            art("rect", [0.0, 492.0, 960.0, 48.0], Hex("C29A6B", 100)),
+            art("rect", [0.0, 492.0, 960.0, 5.0], Hex("94704A", 100)),
+            turned("rect", [770.0, 46.0, 104.0, 96.0], 5.0, Slot(A4, 90)),
+            turned("rect", [796.0, 38.0, 54.0, 16.0], 5.0, Hex("FFFFFF", 70)),
+            art("ellipse", [70.0, 46.0, 18.0, 18.0], Slot(A2, 100)),
+            art("ellipse", [100.0, 46.0, 18.0, 18.0], Slot(A1, 100)),
+            art("roundRect", [600.0, 480.0, 72.0, 12.0], Slot(A1, 100)),
+            art("roundRect", [682.0, 481.0, 58.0, 11.0], Slot(A2, 100)),
+            art("rect", [766.0, 474.0, 62.0, 18.0], Hex("4A4F57", 100)),
+            art("rect", [766.0, 474.0, 62.0, 6.0], Hex("EFE4CF", 100)),
         ],
-        section_background: Some(Hex("FFFDF6", 100)),
-        section_light: false,
-        section: &[art("rect", [44.0, 0.0, 1.5, 540.0], Hex("E26D5C", 80)), turned("rect", [60.0, 220.0, 220.0, 40.0], -3.0, Hex("A0D8C8", 70))],
+        section_background: Some(Hex("D9DFE7", 100)),
+        section_light: true,
+        section: &[
+            art("rect", [26.0, 16.0, 908.0, 470.0], Slot(A1, 100)),
+            frame("rect", [26.0, 16.0, 908.0, 470.0], Hex("3A3F47", 100), 7.0),
+            art("rect", [0.0, 492.0, 960.0, 48.0], Hex("C29A6B", 100)),
+            art("rect", [0.0, 492.0, 960.0, 5.0], Hex("94704A", 100)),
+            turned("rect", [780.0, 60.0, 90.0, 84.0], -4.0, Slot(A4, 90)),
+        ],
+    },
+    Design {
+        name: "Homeroom",
+        background: Some(Hex("34437E", 100)),
+        master: &[
+            art("wave", [-60.0, 400.0, 1080.0, 180.0], Hex("3F5192", 100)),
+            art("wave", [-60.0, -70.0, 1080.0, 150.0], Hex("3F5192", 100)),
+            art("card", [38.0, 22.0, 884.0, 496.0], Hex("F3F4F9", 100)),
+            turned("star5", [12.0, 70.0, 14.0, 14.0], 10.0, Hex("FFFFFF", 70)),
+            turned("star5", [928.0, 140.0, 16.0, 16.0], -8.0, Hex("FFFFFF", 70)),
+            art("plus", [13.0, 430.0, 12.0, 12.0], Hex("FFFFFF", 55)),
+            art("ellipse", [930.0, 440.0, 12.0, 12.0], Slot(A1, 100)),
+            art("ellipse", [15.0, 250.0, 9.0, 9.0], Slot(A3, 100)),
+        ],
+        title_background: Some(Hex("34437E", 100)),
+        title_light: true,
+        title: &[
+            art("wave", [-60.0, 380.0, 1080.0, 220.0], Hex("3F5192", 100)),
+            art("wave", [-60.0, -90.0, 1080.0, 190.0], Hex("2C3A6E", 100)),
+            art("ellipse", [730.0, 70.0, 150.0, 150.0], Slot(A3, 100)),
+            turned("ellipse", [690.0, 126.0, 230.0, 40.0], -14.0, Hex("FFFFFF", 80)),
+            art("ellipse", [714.0, 52.0, 40.0, 40.0], Slot(A1, 100)),
+            turned("star5", [70.0, 60.0, 26.0, 26.0], 12.0, Hex("FFFFFF", 80)),
+            turned("star5", [200.0, 430.0, 18.0, 18.0], -6.0, Hex("FFFFFF", 70)),
+            turned("star5", [860.0, 400.0, 22.0, 22.0], 20.0, Hex("FFFFFF", 70)),
+            art("plus", [70.0, 380.0, 20.0, 20.0], Slot(A2, 100)),
+            art("ellipse", [600.0, 460.0, 14.0, 14.0], Slot(A4, 100)),
+            art("ellipse", [90.0, 200.0, 12.0, 12.0], Slot(A1, 100)),
+        ],
+        section_background: Some(Hex("34437E", 100)),
+        section_light: true,
+        section: &[
+            art("wave", [-60.0, 400.0, 1080.0, 180.0], Hex("3F5192", 100)),
+            art("ellipse", [760.0, 150.0, 220.0, 220.0], Slot(A2, 100)),
+            turned("star5", [720.0, 120.0, 26.0, 26.0], 12.0, Hex("FFFFFF", 80)),
+            art("plus", [900.0, 420.0, 18.0, 18.0], Slot(A3, 100)),
+        ],
     },
     Design {
         name: "Crayon Box",
@@ -225,22 +303,6 @@ const DESIGNS: &[Design] = &[
         section: &[art("ellipse", [760.0, 300.0, 300.0, 300.0], Slot(Lt1, 18)), art("ellipse", [820.0, 60.0, 80.0, 80.0], Slot(A4, 100))],
     },
     Design {
-        name: "Studio",
-        background: Some(Hex("F4EFE6", 100)),
-        master: &[art("ellipse", [890.0, 470.0, 140.0, 140.0], Slot(A1, 100)), art("rect", [60.0, 128.0, 40.0, 6.0], Slot(Dk1, 100))],
-        title_background: Some(Hex("F4EFE6", 100)),
-        title_light: false,
-        title: &[
-            art("ellipse", [730.0, 250.0, 380.0, 380.0], Slot(A1, 100)),
-            turned("rect", [820.0, 430.0, 170.0, 170.0], 18.0, Slot(Dk1, 100)),
-            art("ellipse", [-60.0, -60.0, 160.0, 160.0], Slot(A3, 100)),
-            art("rect", [120.0, 64.0, 80.0, 8.0], Slot(Dk1, 100)),
-        ],
-        section_background: Some(Slot(Dk1, 100)),
-        section_light: true,
-        section: &[art("ellipse", [700.0, -60.0, 360.0, 360.0], Slot(A1, 100))],
-    },
-    Design {
         name: "Prism",
         background: None,
         master: &[
@@ -259,33 +321,85 @@ const DESIGNS: &[Design] = &[
         section: &[fade("ellipse", [600.0, 100.0, 520.0, 520.0], Slot(A2, 60), Slot(A1, 5))],
     },
     Design {
-        name: "Terrazzo",
-        background: Some(Hex("FAF6F0", 100)),
+        name: "Petal",
+        background: Some(Hex("9DB4D3", 100)),
         master: &[
-            turned("ellipse", [880.0, 30.0, 26.0, 18.0], 20.0, Slot(A1, 100)),
-            turned("triangle", [910.0, 80.0, 18.0, 16.0], 40.0, Slot(A2, 100)),
-            turned("ellipse", [840.0, 90.0, 12.0, 10.0], 0.0, Slot(A3, 100)),
-            turned("ellipse", [30.0, 500.0, 22.0, 14.0], 30.0, Slot(A4, 100)),
-            turned("triangle", [70.0, 470.0, 14.0, 14.0], 15.0, Slot(A1, 100)),
+            art("card", [14.0, 14.0, 932.0, 512.0], Hex("F5F8FC", 100)),
+            art("roundRect", [904.0, 60.0, 26.0, 110.0], Slot(A1, 100)),
+            art("roundRect", [904.0, 180.0, 26.0, 60.0], Slot(A2, 100)),
+            art("ellipse", [904.0, 250.0, 26.0, 26.0], Slot(A3, 100)),
         ],
-        title_background: Some(Hex("FAF6F0", 100)),
+        title_background: Some(Hex("9DB4D3", 100)),
         title_light: false,
         title: &[
-            turned("ellipse", [80.0, 60.0, 60.0, 40.0], 20.0, Slot(A1, 100)),
-            turned("triangle", [200.0, 30.0, 40.0, 34.0], 50.0, Slot(A2, 100)),
-            turned("ellipse", [820.0, 70.0, 34.0, 24.0], -30.0, Slot(A3, 100)),
-            turned("ellipse", [760.0, 440.0, 70.0, 46.0], 10.0, Slot(A4, 100)),
-            turned("triangle", [860.0, 400.0, 44.0, 40.0], -20.0, Slot(A1, 100)),
-            turned("ellipse", [140.0, 430.0, 26.0, 20.0], 0.0, Slot(A5, 100)),
-            turned("triangle", [60.0, 380.0, 30.0, 26.0], 70.0, Slot(A6, 100)),
-            turned("ellipse", [880.0, 230.0, 18.0, 14.0], 0.0, Slot(A2, 100)),
-            turned("ellipse", [40.0, 250.0, 16.0, 12.0], 0.0, Slot(A3, 100)),
+            art("card", [14.0, 14.0, 932.0, 512.0], Hex("F5F8FC", 100)),
+            art("flowChartDelay", [790.0, 40.0, 130.0, 80.0], Slot(A1, 100)),
+            art("roundRect", [690.0, 50.0, 88.0, 34.0], Slot(A3, 100)),
+            art("ellipse", [846.0, 132.0, 52.0, 52.0], Slot(A4, 100)),
+            art("ellipse", [44.0, 412.0, 88.0, 88.0], Slot(A2, 100)),
+            turned("flowChartDelay", [140.0, 440.0, 130.0, 60.0], 180.0, Slot(A1, 70)),
+            art("roundRect", [44.0, 360.0, 120.0, 36.0], Slot(A3, 80)),
         ],
-        section_background: Some(Slot(A1, 100)),
+        section_background: Some(Hex("9DB4D3", 100)),
         section_light: true,
         section: &[
-            turned("ellipse", [820.0, 80.0, 60.0, 40.0], 20.0, Slot(Lt1, 60)),
-            turned("triangle", [880.0, 380.0, 50.0, 44.0], 30.0, Slot(A2, 100)),
+            art("card", [14.0, 14.0, 932.0, 512.0], Slot(A2, 100)),
+            art("flowChartDelay", [760.0, 70.0, 150.0, 96.0], Slot(A1, 100)),
+            art("ellipse", [820.0, 190.0, 70.0, 70.0], Slot(A3, 100)),
+            art("roundRect", [60.0, 440.0, 140.0, 40.0], Hex("FFFFFF", 35)),
+        ],
+    },
+    Design {
+        name: "Nebula",
+        background: None,
+        master: &[
+            fade("ellipse", [560.0, -320.0, 700.0, 700.0], Slot(A2, 22), Slot(A2, 0)),
+            fade("ellipse", [880.0, 26.0, 56.0, 56.0], Slot(A1, 100), Slot(A2, 70)),
+            fade("ellipse", [-24.0, 466.0, 96.0, 96.0], Slot(A1, 90), Slot(A2, 50)),
+            art("rect", [0.0, 0.0, 960.0, 3.0], Slot(A1, 70)),
+        ],
+        title_background: None,
+        title_light: false,
+        title: &[
+            fade("ellipse", [400.0, -260.0, 800.0, 800.0], Slot(A2, 30), Slot(A2, 0)),
+            fade("ellipse", [60.0, 40.0, 130.0, 130.0], Slot(A1, 100), Slot(A2, 70)),
+            fade("ellipse", [760.0, 340.0, 200.0, 200.0], Slot(A1, 95), Slot(A2, 60)),
+            fade("ellipse", [740.0, 80.0, 46.0, 46.0], Slot(A1, 100), Slot(A2, 70)),
+            fade("ellipse", [40.0, 410.0, 64.0, 64.0], Slot(A1, 90), Slot(A2, 60)),
+            art("card", [130.0, 120.0, 700.0, 300.0], Hex("FFFFFF", 10)),
+            frame("card", [130.0, 120.0, 700.0, 300.0], Hex("FFFFFF", 40), 1.5),
+        ],
+        section_background: None,
+        section_light: false,
+        section: &[
+            fade("ellipse", [700.0, 80.0, 300.0, 300.0], Slot(A1, 95), Slot(A2, 55)),
+            fade("ellipse", [620.0, 380.0, 70.0, 70.0], Slot(A1, 100), Slot(A2, 70)),
+            art("rect", [60.0, 232.0, 120.0, 4.0], Slot(A1, 100)),
+        ],
+    },
+    Design {
+        name: "Violet",
+        background: None,
+        master: &[
+            fade("rect", [0.0, 0.0, 960.0, 8.0], Slot(A1, 100), Slot(A1, 0)),
+            ring([800.0, 380.0, 300.0, 300.0], Slot(A1, 55), 22.0),
+            ring([856.0, 436.0, 188.0, 188.0], Slot(A2, 45), 16.0),
+        ],
+        title_background: None,
+        title_light: false,
+        title: &[
+            ring([-330.0, -330.0, 560.0, 560.0], Slot(A1, 50), 56.0),
+            ring([-250.0, -250.0, 400.0, 400.0], Slot(A2, 40), 40.0),
+            ring([-170.0, -170.0, 240.0, 240.0], Slot(A3, 45), 28.0),
+            fade("rect", [0.0, 532.0, 960.0, 8.0], Slot(A1, 0), Slot(A1, 100)),
+            ring([800.0, 380.0, 300.0, 300.0], Slot(A1, 35), 22.0),
+        ],
+        section_background: Some(Slot(Lt2, 100)),
+        section_light: false,
+        section: &[
+            ring([640.0, -120.0, 520.0, 520.0], Slot(A1, 55), 50.0),
+            ring([720.0, -40.0, 360.0, 360.0], Slot(A2, 45), 36.0),
+            art("rect", [60.0, 232.0, 120.0, 4.0], Slot(A1, 100)),
         ],
     },
 ];
@@ -320,7 +434,8 @@ fn shape(a: &Art, sx: f64, sy: f64, id: u32, n: usize) -> Shape {
         id: ShapeId(id),
         name: format!("{ART} {n}"),
         xfrm: Some(xf),
-        geom: Geom::preset(a.preset),
+        // `card`: a rectangle with gently rounded corners (a round rectangle's corner at 6%).
+        geom: if a.preset == "card" { Geom::Preset { name: "roundRect".into(), adj: vec![6000.0] } } else { Geom::preset(a.preset) },
         fill: Some(fill),
         line: Some(line),
         decorative: true,

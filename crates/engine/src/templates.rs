@@ -85,7 +85,7 @@ const STARTERS: &[Starter] = &[
     Starter {
         name: "Pitch",
         summary: "A ten-minute conversation about one promise, not a tour of features",
-        theme: "Studio",
+        theme: "Nebula",
         slides: &[
             seed("title", "A quieter inbox", &["Ten minutes. One promise."], ""),
             seed(
@@ -134,7 +134,7 @@ const STARTERS: &[Starter] = &[
     Starter {
         name: "Quarterly",
         summary: "A report meant to be read aloud in half an hour",
-        theme: "Notebook",
+        theme: "Petal",
         slides: &[
             seed("title", "Spring report", &["Read aloud in thirty minutes"], ""),
             seed(

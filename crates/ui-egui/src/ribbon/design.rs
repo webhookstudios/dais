@@ -13,19 +13,50 @@ pub(super) fn design(app: &mut SlideApp, ui: &mut Ui) {
     group(ui, |ui| {
         let sel = themes.iter().position(|th| th.name == cur);
         let names: Vec<String> = themes.iter().map(|t| t.name.clone()).collect();
-        if let Some(i) = widgets::gallery(
+        // A row of designs (the current one always among them), the rest under More Designs, so
+        // the gallery never pushes the Variants, Colors and Effects off the toolbar.
+        const INLINE: usize = 6;
+        let mut shown: Vec<usize> = (0..themes.len().min(INLINE)).collect();
+        if let Some(c) = sel.filter(|c| *c >= INLINE) {
+            shown[INLINE - 1] = c;
+        }
+        let mut picked = widgets::gallery(
             ui,
-            themes.len(),
+            shown.len(),
             vec2(84.0, 56.0),
-            sel,
-            |p, r, i| {
-                if let Some(th) = themes.get(i) {
+            sel.and_then(|c| shown.iter().position(|&i| i == c)),
+            |p, r, k| {
+                if let Some(th) = shown.get(k).and_then(|&i| themes.get(i)) {
                     paint_theme_tile(p, r, th);
                 }
             },
-            |i| names.get(i).cloned().unwrap_or_default(),
-        ) && let Some(n) = names.get(i)
-        {
+            |k| shown.get(k).and_then(|&i| names.get(i)).cloned().unwrap_or_default(),
+        )
+        .and_then(|k| shown.get(k).copied());
+        if themes.len() > INLINE {
+            ui.menu_button("More Designs", |ui| {
+                for row in (0..themes.len()).collect::<Vec<_>>().chunks(4) {
+                    ui.horizontal(|ui| {
+                        if let Some(k) = widgets::gallery(
+                            ui,
+                            row.len(),
+                            vec2(108.0, 70.0),
+                            sel.and_then(|c| row.iter().position(|&i| i == c)),
+                            |p, r, k| {
+                                if let Some(th) = row.get(k).and_then(|&i| themes.get(i)) {
+                                    paint_theme_tile(p, r, th);
+                                }
+                            },
+                            |k| row.get(k).and_then(|&i| names.get(i)).cloned().unwrap_or_default(),
+                        ) {
+                            picked = row.get(k).copied();
+                            ui.close();
+                        }
+                    });
+                }
+            });
+        }
+        if let Some(n) = picked.and_then(|i| names.get(i)) {
             run(app, "design.theme", json!({"name": n}));
         }
         if small_button(ui, Icon::Themes, "Browse for Themes…", enabled(app, "design.browseTheme"), false).clicked() {

@@ -169,7 +169,7 @@ Most important: when the user asks you to write, add, make, create, fix or chang
 
 Add a slide with slide.new {\"title\": ..., \"body\": ...}; change a shape's text with text.set {\"id\": shape id, \"text\": ...} after slide.go {\"index\": n}. Example of one change that adds two slides: steps [{\"command\": \"slide.new\", \"params\": {\"title\": \"Our goals\", \"body\": \"Grow the club\\nMeet every week\"}}, {\"command\": \"slide.new\", \"params\": {\"title\": \"Next steps\", \"body\": \"Pick a date\"}}].
 
-Call tools through the tool interface; never write a tool call out as text. Keep replies short, read the deck once, and propose at most five changes at a time.";
+Call tools through the tool interface; never write a tool call out as text. Keep replies short, read the deck once, and work in small parts: propose one part at a time with a few steps, and after it is applied carry straight on with the next part without asking. When the whole request is done, sum up what you did in one or two sentences.";
 
 /// Text for the local models module. Dais's interface is in English only.
 pub(crate) fn local_tr(s: &'static str) -> String {

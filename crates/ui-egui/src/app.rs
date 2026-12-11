@@ -238,6 +238,7 @@ impl SlideApp {
             // window that starts hidden must still apply a file picked before its first UI pass.
             self.drain_inbox();
             crate::sedge::assistant::tick(self, ctx);
+            crate::record::tick(self, ctx);
         }
         self.drain_screenshots();
         // `raw_input_hook` ran before this logic pass. This is normally a no-op now that

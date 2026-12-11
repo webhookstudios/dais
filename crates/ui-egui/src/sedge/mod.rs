@@ -27,6 +27,8 @@ pub struct State {
     pub settings_dir: Option<std::path::PathBuf>,
     /// Insert › Video › Online Video: its window and download.
     pub online: online_video::Online,
+    /// A slide show recording being saved ([`crate::record`]).
+    pub recording: crate::record::Recording,
     /// Chart from a Spreadsheet: the file whose cells are being picked.
     pub sheet_pick: Option<chart_data::SheetPick>,
 }
@@ -41,6 +43,7 @@ impl Default for State {
             settings_dir: if cfg!(test) { None } else { assistant::settings_dir() },
             online: online_video::Online::default(),
             sheet_pick: None,
+            recording: crate::record::Recording::default(),
         }
     }
 }

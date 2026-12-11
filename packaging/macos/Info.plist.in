@@ -269,5 +269,10 @@
     </dict>
   </array>
 
+  <!-- Record Slide Show: the presenter's camera and voice, asked for the first time they record. -->
+  <key>NSCameraUsageDescription</key>
+  <string>Dais records your camera while you present, when you choose Record.</string>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>Dais records your voice while you present, when you choose Record.</string>
 </dict>
 </plist>

@@ -7,6 +7,8 @@
 //! - [`video::VideoDecoder`]: H.264, HEVC, VP9 and AV1 in MP4/MOV and WebM/Matroska to RGBA
 //!   [`video::Frame`]s (our own decoders, ported from FilmCraft); [`video::poster_png`].
 //! - [`clip::ClipParams`]: trim, fade in/out and volume.
+//! - [`record::ClipWriter`]: camera pictures and microphone sound into an MP4 (H.264 and AAC),
+//!   for recorded slide shows.
 //! - [`player::Player`]: the playback mixer and clock the UI host drives, over an
 //!   [`player::AudioOut`] it injects (cpal on desktop; none on the web or in tests, where the clock
 //!   runs on wall time); [`feed::VideoFeed`] decodes video ahead of that clock.
@@ -22,6 +24,7 @@ pub mod feed;
 mod mp4guard;
 pub mod player;
 pub mod probe;
+pub mod record;
 pub mod video;
 mod yuv;
 

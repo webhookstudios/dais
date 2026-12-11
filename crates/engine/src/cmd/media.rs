@@ -34,7 +34,64 @@ pub fn specs() -> Vec<CommandSpec> {
             poster_frame
         ),
         cmd!(noundo "media.gifPlay", "Play/Pause GIF", [], None, "{id?, play?: bool (default: toggle)} → {id, playing}", has_doc, gif_play),
+        cmd!(
+            "show.addRecording",
+            "Add Recording",
+            [],
+            None,
+            "{index: slide, path? | data: base64, name?, timing?: bool (default true)} → {id, durationMs}; puts a recorded clip on the slide (a camera clip in the lower right, sound alone as a hidden icon), set to play when the slide shows, in place of the slide's earlier recording, and (with timing) advances the slide when it ends",
+            has_doc,
+            add_recording
+        ),
     ]
+}
+
+/// What a recorded clip is called on its slide (Selection pane), and how an earlier one is found.
+pub const RECORDING: &str = "Recording";
+
+fn add_recording(s: &mut Session, p: &Value) -> Result<Value> {
+    const CMD: &str = "show.addRecording";
+    let index = p.get("index").and_then(Value::as_u64).ok_or_else(|| bad(CMD, "missing `index`"))? as usize;
+    let count = s.doc()?.doc.slides.len();
+    if index >= count {
+        return Err(bad(CMD, format!("there is no slide {}", index + 1)));
+    }
+    s.execute("slide.go", &json!({"index": index}))?;
+    let old: Vec<u32> =
+        s.doc()?.shapes().iter().filter(|sh| sh.name == RECORDING && matches!(sh.kind, ShapeKind::Media(_))).map(|sh| sh.id.0).collect();
+    if !old.is_empty() {
+        s.execute("edit.delete", &json!({"ids": old}))?;
+    }
+    let size = s.doc()?.doc.slide_size;
+    let mut params = p.clone();
+    if let Some(o) = params.as_object_mut() {
+        o.remove("index");
+        o.remove("timing");
+        o.entry("name").or_insert_with(|| json!("Recording.mp4"));
+    }
+    let bytes_probe = crate::cmd::insert::media_bytes(&params, CMD)?.1;
+    let has_video = dais_media::probe(&std::sync::Arc::new(bytes_probe)).is_ok_and(|i| i.video.is_some());
+    let rect = if has_video {
+        // A 16:9 picture a quarter of the slide wide, in the lower right corner.
+        let w = size.width * 0.25;
+        let h = w * 9.0 / 16.0;
+        let m = size.width * 0.02;
+        json!([size.width - w - m, size.height - h - m, w, h])
+    } else {
+        json!([size.width - 40.0, size.height - 40.0, 28.0, 28.0])
+    };
+    if let Some(o) = params.as_object_mut() {
+        o.insert("rect".into(), rect);
+    }
+    let r = s.execute(if has_video { "insert.video" } else { "insert.audio" }, &params)?;
+    let id = r.get("id").and_then(Value::as_u64).ok_or_else(|| bad(CMD, "the recording wasn't inserted"))?;
+    s.execute("shape.rename", &json!({"id": id, "name": RECORDING}))?;
+    s.execute("media.options", &json!({"ids": [id], "autoplay": true, "hide": !has_video}))?;
+    let duration = r.get("durationMs").and_then(Value::as_u64).unwrap_or(0);
+    if bool_param(p, "timing").unwrap_or(true) && duration > 0 {
+        s.execute("transition.timing", &json!({"index": index, "after": duration}))?;
+    }
+    Ok(json!({"id": id, "durationMs": duration}))
 }
 
 /// The media shape a command acts on: `id` / `ids` / the selection, else the only media shape on
@@ -184,6 +241,53 @@ mod tests {
 
     use crate::cmd::base64_encode;
     use crate::{MediaStatus, Session, UiRequest};
+
+    /// A recorded clip: `ms` of camera pictures (when `camera`) and microphone sound.
+    fn recording(ms: i64, camera: bool) -> Vec<u8> {
+        use dais_media::record::{AudioSpec, ClipWriter, VideoSpec};
+        let mut w =
+            ClipWriter::new(camera.then_some(VideoSpec { width: 160, height: 90, fps: 10 }), Some(AudioSpec { sample_rate: 48_000, channels: 1 }))
+                .unwrap();
+        let rgb = vec![120u8; 160 * 90 * 3];
+        for t in (0..=ms).step_by(100) {
+            w.push_rgb(&rgb, 160, 90, t).unwrap();
+        }
+        w.push_audio(&vec![0.1; (48 * ms) as usize]);
+        w.finish().unwrap().0
+    }
+
+    #[test]
+    fn a_recording_replaces_the_slides_last_one_plays_by_itself_and_times_the_slide() {
+        let mut s = Session::with_new();
+        s.execute("file.new", &json!({})).unwrap();
+        s.execute("slide.new", &json!({})).unwrap();
+        let add = |s: &mut Session, ms: i64, camera: bool| {
+            s.execute("show.addRecording", &json!({"index": 1, "data": base64_encode(&recording(ms, camera))})).unwrap()
+        };
+        add(&mut s, 1500, true);
+        let r = add(&mut s, 2500, true);
+        let doc = &s.doc().unwrap().doc;
+        let slide = &doc.slides[1];
+        let recordings: Vec<_> = slide.shapes.iter().filter(|sh| sh.name == super::RECORDING).collect();
+        assert_eq!(recordings.len(), 1, "recording a slide again replaces its recording");
+        let dais_model::ShapeKind::Media(m) = &recordings[0].kind else { panic!("not media") };
+        assert!(m.video && m.autoplay && !m.hide_while_not_playing);
+        let x = recordings[0].xfrm.unwrap();
+        assert!(x.x > doc.slide_size.width / 2.0 && x.y > doc.slide_size.height / 2.0, "in the lower right: {x:?}");
+        let after = slide.transition.as_ref().and_then(|t| t.advance_after_ms).unwrap();
+        assert!((2300..=2800).contains(&after), "advances when the clip ends: {after}");
+        assert_eq!(r["durationMs"].as_u64().map(|d| d as u32), Some(after));
+        assert!(doc.slides[0].shapes.iter().all(|sh| sh.name != super::RECORDING), "other slides untouched");
+
+        // Sound alone: a hidden icon, still playing by itself.
+        add(&mut s, 800, false);
+        let slide = &s.doc().unwrap().doc.slides[1];
+        let rec: Vec<_> = slide.shapes.iter().filter(|sh| sh.name == super::RECORDING).collect();
+        assert_eq!(rec.len(), 1);
+        let dais_model::ShapeKind::Media(m) = &rec[0].kind else { panic!("not media") };
+        assert!(!m.video && m.autoplay && m.hide_while_not_playing);
+        assert!(s.execute("show.addRecording", &json!({"index": 9, "data": base64_encode(&recording(500, false))})).is_err());
+    }
 
     fn wav() -> Vec<u8> {
         let rate = 8000u32;

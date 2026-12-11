@@ -29,6 +29,7 @@ pub mod media;
 pub mod menus;
 pub mod opening;
 pub mod presenter;
+pub mod record;
 pub mod ribbon;
 pub mod sedge;
 pub mod settings;
@@ -166,6 +167,12 @@ pub const UI_COMMANDS: &[(&str, &str, Option<&str>, &str)] = &[
     ("app.reuseSlidesDialog", "Reuse Slides…", None, "{keepFormatting?: bool}"),
     ("app.insertVideoDialog", "Video from File…", None, "{}"),
     ("app.onlineVideoDialog", "Online Video…", None, "{}"),
+    (
+        "app.record",
+        "Record Slide Show",
+        None,
+        "{from?: beginning|current (default current), camera?: bool, microphone?: bool}: records the show with the camera and microphone, one clip per slide, added to the slides when the show ends (desktop only)",
+    ),
     (
         "app.chartFromSheetDialog",
         "Chart from a Spreadsheet…",

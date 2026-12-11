@@ -83,6 +83,9 @@ pub struct UiState {
     /// Set Up Slide Show ▸ Keep mouse cursor visible: full-screen shows never hide a still pointer,
     /// for decks with clickable choices (#1445).
     pub show_keep_cursor: bool,
+    /// Record tab: record the camera and the microphone.
+    pub record_camera: bool,
+    pub record_microphone: bool,
     pub ui_scale: f32,
     /// Format Shape pane: tab (`fill`, `effects`, `size`, `picture`, `text`).
     pub format_tab: String,
@@ -133,6 +136,8 @@ impl Default for UiState {
             recent: vec![],
             presenter_view: true,
             show_keep_cursor: false,
+            record_camera: true,
+            record_microphone: true,
             ui_scale: 1.0,
             format_tab: "fill".into(),
             smartart_row: 0,

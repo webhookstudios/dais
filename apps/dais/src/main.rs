@@ -26,6 +26,8 @@ mod logging;
 #[cfg(not(target_arch = "wasm32"))]
 mod pasteboard;
 #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+mod recorder;
+#[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
 mod web_player;
 
 use dais_engine::Session;
@@ -157,6 +159,8 @@ fn services(native_wayland: bool) -> Services {
         clipboard_set_html: pasteboard.then(|| Box::new(pasteboard::set_html) as Box<dyn FnMut(&str, &str) -> bool>),
         // Media is mixed and clocked by the output device; `DAIS_NO_AUDIO` plays silently.
         audio_out: std::env::var_os("DAIS_NO_AUDIO").is_none().then(|| Box::new(audio::CpalOut::default()) as Box<dyn dais_media::AudioOut>),
+        #[cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))]
+        recorder: Some(Box::new(recorder::DeviceRecorder::default())),
         ..Default::default()
     }
 }

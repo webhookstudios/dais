@@ -48,6 +48,9 @@ winit = { version = "0.30", default-features = false, features = ["x11"] }
 # it only on X11 (Dais's default where an X server is up); native Wayland opens the browser instead.
 [target.'cfg(any(target_os = "linux", target_os = "windows", target_os = "macos"))'.dependencies]
 wry = { version = "0.58", default-features = false, features = ["os-webview", "x11"] }
+# The camera for recording slide shows (Apache-2.0): V4L2 on Linux, Media Foundation on Windows,
+# AVFoundation on macOS.
+nokhwa = { version = "0.10", features = ["input-native"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
 # Started (X11 backend) and pumped each frame for the online video player's WebKitGTK view.

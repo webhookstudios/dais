@@ -190,7 +190,30 @@ pub fn ui(app: &mut SlideApp, ui: &mut Ui) {
         }
         ctx.request_repaint_after(std::time::Duration::from_millis(200));
     }
+    app.recording_frame(&mut show, &ctx);
+    if show.recording
+        && out.keep
+        && let Some(t) = app.sedge.recording.preview.as_ref()
+    {
+        paint_camera(&ctx, f.full, t);
+    }
     finish(app, show, &f, out.keep);
+}
+
+/// The camera's live picture in the lower right while a show is recorded, where its clip will sit
+/// on the slide.
+fn paint_camera(ctx: &egui::Context, full: Rect, tex: &egui::TextureHandle) {
+    let w = full.width() * 0.25;
+    let h = w * 9.0 / 16.0;
+    let m = full.width() * 0.02;
+    let r = Rect::from_min_size(pos2(full.max.x - w - m, full.max.y - h - m), vec2(w, h));
+    let painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("dais-camera-preview")));
+    // Fill the box, cropping the camera's picture to 16:9.
+    let [tw, th] = tex.size().map(|v| v.max(1) as f32);
+    let (cw, ch) = if tw / th > 16.0 / 9.0 { (th * 16.0 / 9.0 / tw, 1.0) } else { (1.0, tw * 9.0 / 16.0 / th) };
+    let uv = Rect::from_center_size(pos2(0.5, 0.5), vec2(cw, ch));
+    painter.rect_filled(r.expand(2.0), CornerRadius::same(8), Color32::from_black_alpha(140));
+    painter.add(egui::epaint::RectShape::filled(r, CornerRadius::same(6), Color32::WHITE).with_texture(tex.id(), uv));
 }
 
 /// Longest side of an All slides thumbnail sent to the web presenter window (#1866).
@@ -852,12 +875,19 @@ fn draw_extras(show: &mut Show, f: &Fr, painter: &egui::Painter, out: &mut Out) 
     if show.rehearse {
         let t = now - show.slide_start;
         let total = now - show.show_start;
-        let r = Rect::from_min_size(pos2(full.min.x + 12.0, full.min.y + 12.0), vec2(220.0, 30.0));
+        let r = Rect::from_min_size(pos2(full.min.x + 12.0, full.min.y + 12.0), vec2(if show.recording { 320.0 } else { 220.0 }, 30.0));
         painter.rect_filled(r, CornerRadius::same(6), Color32::from_black_alpha(160));
         painter.text(
             r.center(),
             Align2::CENTER_CENTER,
-            format!("Slide {:02}:{:04.1}   Total {:02}:{:02}", (t / 60.0) as u32, t % 60.0, (total / 60.0) as u32, (total % 60.0) as u32),
+            format!(
+                "{}Slide {:02}:{:04.1}   Total {:02}:{:02}",
+                if show.recording { "\u{25CF} Recording   " } else { "" },
+                (t / 60.0) as u32,
+                t % 60.0,
+                (total / 60.0) as u32,
+                (total % 60.0) as u32
+            ),
             theme::font(13.0),
             Color32::WHITE,
         );
@@ -886,10 +916,15 @@ fn finish(app: &mut SlideApp, mut show: Show, f: &Fr, keep: bool) {
                 let _ = tl;
             }
             show.timings.push((show.state.slide, now - show.slide_start));
-            for (i, secs) in show.timings.clone() {
-                let _ = app.run("transition.timing", json!({"index": i, "after": (secs * 1000.0).round() as u64}));
+            if show.recording {
+                // Each slide's clip sets its timing when it goes onto the slide.
+                app.recording_ended(show.state.slide);
+            } else {
+                for (i, secs) in show.timings.clone() {
+                    let _ = app.run("transition.timing", json!({"index": i, "after": (secs * 1000.0).round() as u64}));
+                }
+                app.set_status("Slide timings recorded.");
             }
-            app.set_status("Slide timings recorded.");
         }
         let last = show.state.slide;
         let _ = app.run("slide.go", json!({"index": last}));

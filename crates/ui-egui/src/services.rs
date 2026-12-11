@@ -73,4 +73,6 @@ pub struct Services {
     pub audio_out: Option<Box<dyn dais_media::AudioOut>>,
     /// How many displays are connected, when the host can tell: Presenter View needs a second.
     pub displays: Option<Box<dyn FnMut() -> Option<usize>>>,
+    /// Camera and microphone for recording slide shows (desktop); without one Record is off.
+    pub recorder: Option<Box<dyn crate::record::Recorder>>,
 }

@@ -259,6 +259,19 @@ impl SlideApp {
             "app.onlineVideoDialog" => {
                 self.sedge.online.open = true;
             }
+            "app.record" => {
+                if let Some(v) = p.get("camera").and_then(Value::as_bool) {
+                    self.ui.record_camera = v;
+                }
+                if let Some(v) = p.get("microphone").and_then(Value::as_bool) {
+                    self.ui.record_microphone = v;
+                }
+                let from = match p.get("from").and_then(Value::as_str) {
+                    Some("beginning") => self.show_start_index(),
+                    _ => self.session.active().map_or(0, |d| d.selection.slide),
+                };
+                self.start_recording(from)?;
+            }
             "app.insertOnlineVideo" => {
                 let url = p.get("url").and_then(Value::as_str).unwrap_or_default().to_string();
                 self.sedge.online.url = url.clone();

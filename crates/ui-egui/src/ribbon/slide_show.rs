@@ -31,8 +31,16 @@ pub(super) fn slide_show(app: &mut SlideApp, ui: &mut Ui) {
                 s.rehearse = true;
             }
         }
-        let r = big_button(ui, Icon::Record, "Record", false);
-        let _ = r.on_hover_text("Recording narration needs audio capture (coming soon)");
+        let can = app.can_record();
+        let r = big_button(ui, Icon::Record, "Record", can);
+        let r = r.on_hover_text(if can {
+            "Present from this slide while your camera and microphone record; each slide gets its clip"
+        } else {
+            "Recording needs the desktop app"
+        });
+        if r.clicked() {
+            run(app, "app.record", json!({"from": "current"}));
+        }
     });
     group(ui, |ui| {
         rows(ui, |ui| {
@@ -53,21 +61,45 @@ pub(super) fn slide_show(app: &mut SlideApp, ui: &mut Ui) {
 }
 
 pub(super) fn record(app: &mut SlideApp, ui: &mut Ui) {
+    let can = app.can_record();
+    let why = "Recording needs the desktop app";
     group(ui, |ui| {
-        let r = big_button(ui, Icon::Cameo, "Cameo", false);
-        let _ = r.on_hover_text("Camera capture is not available yet");
-        if big_button(ui, Icon::PlayFromStart, "From\nBeginning", true).clicked() {
-            app.start_show(app.show_start_index(), false);
-            if let Some(s) = app.show.as_mut() {
-                s.rehearse = true;
-            }
+        let on = app.ui.record_camera;
+        let r = big_button(ui, Icon::Cameo, "Camera", can);
+        r.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, can, on, "Camera"));
+        if on && can {
+            ui.painter().rect_stroke(
+                r.rect.shrink(1.0),
+                egui::CornerRadius::same(4),
+                egui::Stroke::new(1.5, crate::theme::Tokens::get(ui.ctx()).accent),
+                egui::StrokeKind::Inside,
+            );
         }
-        if big_button(ui, Icon::PlayFromCurrent, "From\nCurrent Slide", true).clicked() {
-            let i = app.session.active().map(|d| d.selection.slide).unwrap_or(0);
-            app.start_show(i, false);
-            if let Some(s) = app.show.as_mut() {
-                s.rehearse = true;
-            }
+        let r = r.on_hover_text(if !can {
+            why
+        } else if on {
+            "Camera on: your picture is recorded with each slide (click to turn it off)"
+        } else {
+            "Camera off: only your voice is recorded (click to turn it on)"
+        });
+        if r.clicked() {
+            app.ui.record_camera = !on;
+        }
+        rows(ui, |ui| {
+            ui.add_enabled_ui(can, |ui| {
+                ui.checkbox(&mut app.ui.record_microphone, "Microphone");
+            });
+        });
+        let both_off = !app.ui.record_camera && !app.ui.record_microphone;
+        let r = big_button(ui, Icon::PlayFromStart, "From\nBeginning", can && !both_off);
+        let r = r.on_hover_text(if can { "Record the slide show from the first slide" } else { why });
+        if r.clicked() {
+            run(app, "app.record", json!({"from": "beginning"}));
+        }
+        let r = big_button(ui, Icon::PlayFromCurrent, "From\nCurrent Slide", can && !both_off);
+        let r = r.on_hover_text(if can { "Record the slide show from this slide" } else { why });
+        if r.clicked() {
+            run(app, "app.record", json!({"from": "current"}));
         }
     });
     group(ui, |ui| {

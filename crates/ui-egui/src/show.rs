@@ -47,6 +47,10 @@ pub struct Show {
     /// Play every step automatically (animation preview).
     pub autoplay: bool,
     pub rehearse: bool,
+    /// Recording the camera and microphone ([`crate::record`]); `rehearse` is on too.
+    pub recording: bool,
+    /// How many of `timings` (slides left) have had their clips closed.
+    pub(crate) recorded: usize,
     /// Set Up Slide Show ▸ Keep mouse cursor visible: a still pointer is not hidden (#1445).
     pub keep_cursor: bool,
     timeline: Option<(usize, Timeline)>,
@@ -97,7 +101,7 @@ pub struct Show {
     timer: PresenterTimer,
     /// Speaker-notes size in presenter view, in points.
     notes_px: f32,
-    timings: Vec<(usize, f64)>,
+    pub(crate) timings: Vec<(usize, f64)>,
     last_move: f64,
     /// The last trackpad flick or mouse-wheel notch, so one gesture turns one page.
     last_swipe: f64,
@@ -226,6 +230,8 @@ impl Show {
             preview_only: false,
             autoplay: false,
             rehearse: false,
+            recording: false,
+            recorded: 0,
             keep_cursor: false,
             timeline: None,
             step_start: 0.0,

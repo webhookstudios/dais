@@ -8,6 +8,7 @@ mod assistant_tools;
 pub mod chart_data;
 pub mod header;
 pub mod help;
+pub mod local_models;
 pub mod online_video;
 pub mod rail;
 pub mod setup;

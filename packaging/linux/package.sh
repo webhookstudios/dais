@@ -3,7 +3,8 @@
 #
 #   $DIST/dais-<version>-linux-<arch>.AppImage  any distro with glibc >= the build host's
 #   $DIST/dais-<version>-linux-<arch>.AppImage.zsync  delta updates (needs zsyncmake)
-#   $DIST/dais-<version>-linux-<arch>.deb       Debian, Ubuntu, Mint, Pop!_OS, ...
+#   $DIST/dais_<version>_<debarch>.deb          Debian, Ubuntu, Mint, Pop!_OS, ... (Debian's own
+#                                                name, which the Grove app library looks for)
 #   $DIST/dais-<version>-linux-<arch>.rpm       Fedora, openSUSE, RHEL, ...
 #   $DIST/dais-<version>-linux-<arch>.tar.gz    plain FHS-style tree (bin/, share/)
 #
@@ -31,7 +32,7 @@ while [[ $# -gt 0 ]]; do
   case "$1" in
     --skip-build) SKIP_BUILD=1; shift ;;
     --formats) FORMATS="$2"; shift 2 ;;
-    -h | --help) sed -n '2,17p' "$0"; exit 0 ;;
+    -h | --help) sed -n '2,18p' "$0"; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
@@ -101,7 +102,8 @@ if has deb || has rpm; then
   export NFPM_ARCH="$DEB_ARCH"
   # nfpm expands env vars in fields like `version` and `arch`, but not in `contents[].src`.
   sed "s|\${STAGE}|$STAGE|g" "$HERE/nfpm.yaml" >"$WORK/nfpm.yaml"
-  for fmt in deb rpm; do
+  if has deb; then (cd "$ROOT" && nfpm package -f "$WORK/nfpm.yaml" -p deb -t "$DIST/dais_${VERSION}_${DEB_ARCH}.deb"); fi
+  for fmt in rpm; do
     if has "$fmt"; then (cd "$ROOT" && nfpm package -f "$WORK/nfpm.yaml" -p "$fmt" -t "$DIST/$BASENAME.$fmt"); fi
   done
 fi

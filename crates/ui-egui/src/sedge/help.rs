@@ -32,10 +32,10 @@ const TOPICS: &[Topic] = &[
         group: "Basics",
         title: "Start a presentation",
         body: &[
-            Text("The start screen offers a blank presentation, designs, starter decks, your own templates and your recent presentations."),
+            Text("The start screen offers a blank presentation, designs, your own templates and your recent presentations."),
             Steps(&[
                 "Click New presentation, or choose New presentation from the main menu (the three lines at the top left).",
-                "Pick Blank, a design, a starter deck, or one of your templates.",
+                "Pick Blank, a design, or one of your templates.",
                 "Press Ctrl+S to save. A new presentation shows Not saved beside its name until you do.",
             ]),
             Tip("Change defaults… in the main menu sets the design, slide shape and author every blank presentation starts with."),

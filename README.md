@@ -46,7 +46,7 @@ Dais uses **Sedge**, the shared look of the Webhook Studios apps:
 
 ## Designs and templates
 
-- **Thirteen designs of our own**, each with background art on its slide master and its own title and section slides: Sedge, Boardroom, Ledger and Archive for business; Chalkboard, Easel, Homeroom and Crayon Box for teaching; Summit, Prism, Petal, Nebula and Violet for creative work. Blank presentations stay plain.
+- **Ten designs of our own**, each with background art on its slide master and its own title and section slides: Sedge, Chalkboard, Ledger, Crayon Box, Archive, Easel, Boardroom, Summit, Nebula and Violet. Blank presentations stay plain.
 - **Starter decks** for briefings, lessons, pitches, field notes and talks.
 - **Your own templates.** Dais keeps a templates folder (`Dais Templates` in your Documents folder). Every `.pptx`, `.potx` or `.deckcraft` file saved there shows in the gallery; delete the file and it is gone. Rest the pointer on a template to flip through its slides. **Add a template** shows the folder and points to free template sites. Dais is not affiliated with those sites; their templates follow their own licenses.
 
@@ -83,7 +83,7 @@ On Linux you need the ALSA, Wayland and X11 development packages (`libasound2-de
 Every action is a command with a stable id. The same registry drives the toolbars, keyboard shortcuts, command search, `dais-cli`, the JSON control channel and the MCP server.
 
 ```sh
-dais-cli run --cmd 'file.new={"theme":"Prism"}' --cmd 'slide.new={"layout":"title","title":"Launch night"}' --export title.png
+dais-cli run --cmd 'file.new={"theme":"Nebula"}' --cmd 'slide.new={"layout":"title","title":"Launch night"}' --export title.png
 dais-cli mcp --automation-read-root ~/Decks --automation-write-root ~/Decks
 ```
 

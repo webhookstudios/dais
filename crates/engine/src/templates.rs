@@ -134,7 +134,7 @@ const STARTERS: &[Starter] = &[
     Starter {
         name: "Quarterly",
         summary: "A report meant to be read aloud in half an hour",
-        theme: "Petal",
+        theme: "Archive",
         slides: &[
             seed("title", "Spring report", &["Read aloud in thirty minutes"], ""),
             seed(
@@ -151,7 +151,7 @@ const STARTERS: &[Starter] = &[
     Starter {
         name: "Evening Talk",
         summary: "A public talk the audience can check on the way home",
-        theme: "Prism",
+        theme: "Violet",
         slides: &[
             seed("title", "Lights out", &["A talk about how cities sleep"], ""),
             seed("titleAndContent", "Road map", &["Why the sky looks orange\nWhat a dark street is for\nOne change a block can make"], ""),
@@ -306,7 +306,7 @@ mod tests {
     #[test]
     fn search_matches_name_summary_and_theme() {
         assert_eq!(matching("ridge").iter().map(|t| t.name).collect::<Vec<_>>(), vec!["Field Notes"]);
-        assert_eq!(matching("prism").iter().map(|t| t.name).collect::<Vec<_>>(), vec!["Evening Talk"]);
+        assert_eq!(matching("violet").iter().map(|t| t.name).collect::<Vec<_>>(), vec!["Evening Talk"]);
         assert_eq!(matching("").len(), starters().len());
         assert!(matching("facet").is_empty());
     }

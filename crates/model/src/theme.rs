@@ -205,13 +205,13 @@ pub fn builtin_themes() -> Vec<Theme> {
             "Public Sans",
         ),
         t(
-            "Boardroom",
+            "Chalkboard",
             scheme(
-                "Boardroom",
-                ["1B2333", "FFFFFF", "14213D", "EEF1F6", "2F6FDE", "E09F3E", "3BA17C", "9B6BCC", "D1495B", "5C7A99", "2F6FDE", "9B6BCC"],
+                "Chalkboard",
+                ["F5F3EA", "21392E", "E8E4D4", "2C4A3C", "F7D774", "F28D8D", "8FD3F4", "B7E4A2", "F6B26B", "C7A6F2", "8FD3F4", "C7A6F2"],
             ),
-            "Montserrat",
-            "Open Sans",
+            "Nunito Sans",
+            "Nunito Sans",
         ),
         t(
             "Ledger",
@@ -223,48 +223,6 @@ pub fn builtin_themes() -> Vec<Theme> {
             "Lato",
         ),
         t(
-            "Archive",
-            scheme(
-                "Archive",
-                ["2B2A28", "F5EFE3", "4A3F35", "E8DFCF", "8C5A3C", "3F5E5A", "A0823C", "6E4A6B", "5C6F8A", "9A3B3B", "8C5A3C", "6E4A6B"],
-            ),
-            "Playfair Display",
-            "Lato",
-        ),
-        t(
-            "Summit",
-            scheme(
-                "Summit",
-                ["F4F7FB", "0E1726", "1C2B45", "E3E9F2", "3D8BFF", "22D3EE", "A3E635", "F59E0B", "F43F5E", "8B5CF6", "7CB4FF", "B9A3FF"],
-            ),
-            "Inter",
-            "Inter",
-        ),
-        t(
-            "Chalkboard",
-            scheme(
-                "Chalkboard",
-                ["F5F3EA", "21392E", "E8E4D4", "2C4A3C", "F7D774", "F28D8D", "8FD3F4", "B7E4A2", "F6B26B", "C7A6F2", "8FD3F4", "C7A6F2"],
-            ),
-            "Nunito Sans",
-            "Nunito Sans",
-        ),
-        t(
-            "Easel",
-            scheme("Easel", ["2B3440", "FFFFFF", "1F5F8B", "EEF2F6", "2A8FBD", "E8655A", "3FA27A", "F2B43C", "7A6FC4", "5B6B7D", "2A8FBD", "7A6FC4"]),
-            "Poppins",
-            "Lato",
-        ),
-        t(
-            "Homeroom",
-            scheme(
-                "Homeroom",
-                ["1E2547", "FFFFFF", "34437E", "F3F4F9", "F06A8A", "4CC38A", "F4C542", "4FC3E0", "9B7BE0", "F28C38", "4F6BD8", "9B7BE0"],
-            ),
-            "Poppins",
-            "Nunito Sans",
-        ),
-        t(
             "Crayon Box",
             scheme(
                 "Crayon Box",
@@ -274,16 +232,37 @@ pub fn builtin_themes() -> Vec<Theme> {
             "Nunito Sans",
         ),
         t(
-            "Prism",
-            scheme("Prism", ["F6F2FF", "120F24", "231E40", "E9E3FF", "FF4FA3", "32D6FF", "8A5CFF", "FFC24B", "4BE3A0", "FF7A59", "32D6FF", "8A5CFF"]),
-            "Montserrat",
-            "Inter",
+            "Archive",
+            scheme(
+                "Archive",
+                ["2B2A28", "F5EFE3", "4A3F35", "E8DFCF", "8C5A3C", "3F5E5A", "A0823C", "6E4A6B", "5C6F8A", "9A3B3B", "8C5A3C", "6E4A6B"],
+            ),
+            "Playfair Display",
+            "Lato",
         ),
         t(
-            "Petal",
-            scheme("Petal", ["2E3A4F", "FFFFFF", "5D7393", "F5F8FC", "C77B7B", "6F8FB8", "E8AFAE", "3F5A7A", "A3B9D6", "D9A15B", "3F5A7A", "C77B7B"]),
-            "Nunito Sans",
+            "Easel",
+            scheme("Easel", ["2B3440", "FFFFFF", "1F5F8B", "EEF2F6", "2A8FBD", "E8655A", "3FA27A", "F2B43C", "7A6FC4", "5B6B7D", "2A8FBD", "7A6FC4"]),
+            "Poppins",
             "Lato",
+        ),
+        t(
+            "Boardroom",
+            scheme(
+                "Boardroom",
+                ["1B2333", "FFFFFF", "14213D", "EEF1F6", "2F6FDE", "E09F3E", "3BA17C", "9B6BCC", "D1495B", "5C7A99", "2F6FDE", "9B6BCC"],
+            ),
+            "Montserrat",
+            "Open Sans",
+        ),
+        t(
+            "Summit",
+            scheme(
+                "Summit",
+                ["F4F7FB", "0E1726", "1C2B45", "E3E9F2", "3D8BFF", "22D3EE", "A3E635", "F59E0B", "F43F5E", "8B5CF6", "7CB4FF", "B9A3FF"],
+            ),
+            "Inter",
+            "Inter",
         ),
         t(
             "Nebula",

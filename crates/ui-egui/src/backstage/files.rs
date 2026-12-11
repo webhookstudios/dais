@@ -29,16 +29,15 @@ fn tile(ui: &mut Ui, label: &str, theme: Option<&dais_model::Theme>, big: bool) 
     resp
 }
 
-/// The built-in themes and the sample deck, filtered by `query` (after a blank presentation when
-/// `blank`); at most `limit` theme tiles. False when nothing matched.
+/// The built-in designs, filtered by `query` (after a blank presentation when `blank`); at most
+/// `limit` tiles. False when nothing matched.
 fn new_tiles(app: &mut SlideApp, ui: &mut Ui, query: &str, limit: usize, blank: bool) -> bool {
     let q = query.trim().to_lowercase();
     let themes: Vec<dais_model::Theme> = dais_model::theme::builtin_themes()
         .into_iter()
         .filter(|th| th.name != "Plain" && (q.is_empty() || th.name.to_lowercase().contains(&q)))
         .collect();
-    let sample = q.is_empty() || "sample deck northern lights".contains(&q);
-    if themes.is_empty() && !sample {
+    if themes.is_empty() {
         return false;
     }
     ui.horizontal_wrapped(|ui| {
@@ -46,40 +45,9 @@ fn new_tiles(app: &mut SlideApp, ui: &mut Ui, query: &str, limit: usize, blank: 
         if blank && tile(ui, "Blank Presentation", None, false).clicked() {
             let _ = app.run("file.new", json!({}));
         }
-        let mut shown = 0;
-        for th in themes {
-            if shown >= limit {
-                break;
-            }
+        for th in themes.into_iter().take(limit) {
             if tile(ui, &th.name, Some(&th), false).clicked() {
                 let _ = app.run("file.new", json!({"theme": th.name}));
-            }
-            shown += 1;
-        }
-        if sample && shown < limit {
-            let th = dais_model::theme::builtin_themes().into_iter().find(|t| t.name == "Sedge");
-            if tile(ui, "Sample deck: Northern Lights", th.as_ref(), false).clicked()
-                && let Err(e) = dais_engine::sample::open_sample(&mut app.session)
-            {
-                app.set_status(e.to_string());
-            }
-        }
-    });
-    true
-}
-
-/// Starter decks whose name, summary, theme or a slide title matches `query`, at most `limit` tiles.
-fn template_tiles(app: &mut SlideApp, ui: &mut Ui, query: &str, limit: usize) -> bool {
-    let list = dais_engine::templates::matching(query);
-    if list.is_empty() {
-        return false;
-    }
-    ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing = vec2(10.0, 10.0);
-        for starter in list.into_iter().take(limit) {
-            let theme = dais_model::theme::builtin_themes().into_iter().find(|th| th.name == starter.theme);
-            if tile(ui, starter.name, theme.as_ref(), false).on_hover_text(starter.summary).clicked() {
-                let _ = app.run("file.new", json!({"template": starter.name}));
             }
         }
     });
@@ -278,14 +246,9 @@ pub(super) fn home(app: &mut SlideApp, ui: &mut Ui, bs: &mut Backstage, out: &mu
     ui.add_space(22.0);
     section(ui, "Your templates", None);
     crate::sedge::templates::gallery(app, ui, "", 160.0);
-    ui.add_space(22.0);
-    if section(ui, "Starter decks", Some("All starter decks")) {
-        out.page = Some(Page::New);
-    }
-    template_tiles(app, ui, "", 4);
 }
 
-/// New: a blank presentation, then every theme and starter template, with a search box.
+/// New: a blank presentation, then every design and your templates, with a search box.
 pub(super) fn new_page(app: &mut SlideApp, ui: &mut Ui, bs: &mut Backstage) {
     let t = Tokens::get(ui.ctx());
     if tile(ui, "Blank Presentation", None, true).clicked() {
@@ -299,20 +262,12 @@ pub(super) fn new_page(app: &mut SlideApp, ui: &mut Ui, bs: &mut Backstage) {
     search(ui, &mut bs.query, "Search designs and templates", 380.0);
     ui.add_space(14.0);
     let q = bs.query.clone();
-    let themes = new_tiles(app, ui, &q, usize::MAX, false);
-    let templates = if q.trim().is_empty() || !dais_engine::templates::matching(&q).is_empty() {
-        ui.add_space(18.0);
-        heading(ui, "Starter decks");
-        template_tiles(app, ui, &q, usize::MAX)
-    } else {
-        false
-    };
+    if !new_tiles(app, ui, &q, usize::MAX, false) {
+        dim(ui, &format!("No designs match “{}”.", q.trim()));
+    }
     ui.add_space(18.0);
     heading(ui, "Your templates");
     crate::sedge::templates::gallery(app, ui, &q, 160.0);
-    if !themes && !templates {
-        dim(ui, &format!("No designs or templates match “{}”.", q.trim()));
-    }
 }
 
 /// Open: Recent and Browse on the left; the recent presentations (with a search box) on the right.

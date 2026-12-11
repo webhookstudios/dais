@@ -375,34 +375,11 @@ pub fn add_window(app: &mut SlideApp, ctx: &egui::Context) {
     }
 }
 
-/// The Templates pane: built-in starter decks, then your templates.
+/// The Templates pane: your templates.
 pub fn pane(app: &mut SlideApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
     let w = ((ui.available_width() - 32.0) / 2.0).clamp(90.0, 200.0);
     ui.label(egui::RichText::new("Your templates").font(theme::bold(13.0)).color(t.text));
     ui.add_space(4.0);
     gallery(app, ui, "", w);
-    ui.add_space(14.0);
-    ui.label(egui::RichText::new("Starter decks").font(theme::bold(13.0)).color(t.text));
-    ui.add_space(4.0);
-    ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing = vec2(10.0, 10.0);
-        for starter in dais_engine::templates::starters() {
-            let theme = dais_model::theme::builtin_themes().into_iter().find(|th| th.name == starter.theme);
-            let (rect, resp) = ui.allocate_exact_size(vec2(w + 16.0, w * 9.0 / 16.0 + 44.0), Sense::click());
-            resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, starter.name));
-            if resp.hovered() {
-                ui.painter().rect_filled(rect, CornerRadius::same(8), t.hover);
-            }
-            let thumb = Rect::from_min_size(rect.min + vec2(8.0, 10.0), vec2(w, w * 9.0 / 16.0));
-            if let Some(th) = &theme {
-                crate::ribbon::paint_theme_tile(ui.painter(), thumb, th);
-            }
-            let galley = ui.painter().layout(starter.name.to_string(), theme::font(12.0), t.text, rect.width() - 8.0);
-            ui.painter().galley(pos2(rect.center().x - galley.size().x / 2.0, thumb.bottom() + 8.0), galley, t.text);
-            if resp.on_hover_text(starter.summary).clicked() {
-                let _ = app.run("file.new", json!({"template": starter.name}));
-            }
-        }
-    });
 }

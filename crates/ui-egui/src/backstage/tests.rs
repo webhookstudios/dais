@@ -193,26 +193,32 @@ fn new_tiles_keep_the_right_margin_in_a_narrow_window() {
     );
     h.state_mut().run("app.backstage", json!({"page": "new"})).unwrap();
     h.run_steps(3);
-    let tiles = ["Sedge", "Boardroom", "Archive", "Chalkboard", "Prism", "Petal", "Briefing"];
+    let tiles = ["Sedge", "Chalkboard", "Ledger", "Crayon Box", "Archive", "Easel", "Violet"];
     for label in tiles {
         let r = h.get_by_label(label).rect();
         assert!(r.right() <= 1000.0 - 36.0, "{label} ends at {}, inside the 36pt right margin", r.right());
     }
 }
 
-/// A starter template from File › New opens its deck and leaves the File tab.
+/// File › New offers the designs, in the owner's order, and your templates: no starter decks
+/// and no sample deck.
 #[test]
-fn new_template_opens_a_starter_deck() {
+fn new_offers_designs_in_order_without_starter_decks() {
     let mut h = harness(new_app());
     h.state_mut().run("app.backstage", json!({"page": "new"})).unwrap();
     h.run_steps(3);
-    h.get_by_label("Briefing").click();
+    assert!(h.query_by_label("Briefing").is_none() && h.query_by_label("Starter decks").is_none(), "no starter decks");
+    assert!(h.query_by_label("Sample deck: Northern Lights").is_none(), "no sample deck");
+    let x = |label: &str| h.get_by_label(label).rect().min;
+    let order = ["Sedge", "Chalkboard", "Ledger", "Crayon Box", "Archive", "Easel", "Boardroom", "Summit", "Nebula", "Violet"];
+    for pair in order.windows(2) {
+        let (a, b) = (x(pair[0]), x(pair[1]));
+        assert!(a.y < b.y || (a.y == b.y && a.x < b.x), "{} comes before {}", pair[0], pair[1]);
+    }
+    h.get_by_label("Archive").click();
     h.run_steps(3);
-    let doc = &h.state().session.active().unwrap().doc;
-    assert_eq!(doc.masters[0].theme.name, "Boardroom");
-    assert_eq!(doc.slides[0].title(), "Weekly briefing");
-    assert_eq!(doc.slides.len(), 5);
-    assert!(h.state().backstage.is_none(), "the starter deck shows");
+    assert_eq!(h.state().session.active().unwrap().doc.masters[0].theme.name, "Archive");
+    assert!(h.state().backstage.is_none(), "the new presentation shows");
 }
 
 /// New and Home create presentations, which leaves the File tab.

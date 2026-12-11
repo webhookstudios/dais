@@ -1416,8 +1416,8 @@ fn layout_change_keeps_text() {
 #[test]
 fn themes_and_slide_size() {
     let mut s = session();
-    s.execute("design.theme", &json!({"name": "Petal"})).unwrap();
-    assert_eq!(s.doc().unwrap().doc.masters[0].theme.name, "Petal");
+    s.execute("design.theme", &json!({"name": "Archive"})).unwrap();
+    assert_eq!(s.doc().unwrap().doc.masters[0].theme.name, "Archive");
     s.execute("design.slideSize", &json!({"preset": "standard"})).unwrap();
     assert_eq!(s.doc().unwrap().doc.slide_size.width, 720.0);
     s.execute("design.slideSize", &json!({"preset": "widescreen", "orientation": "portrait"})).unwrap();
@@ -3978,7 +3978,7 @@ fn paste_special_keeps_source_look_picture_or_text() {
         d.doc.master_for(sl).unwrap().0.scheme().get(dais_color::SchemeSlot::Accent1)
     };
     s.execute("edit.copy", &json!({})).unwrap();
-    s.execute("design.theme", &json!({"name": "Petal"})).unwrap();
+    s.execute("design.theme", &json!({"name": "Archive"})).unwrap();
     {
         let d = s.doc().unwrap();
         let sl = d.current_slide().unwrap();
@@ -5578,7 +5578,7 @@ fn the_caret_takes_the_colour_of_the_text() {
         empty
     };
     // Dark text on the light theme, light text on the dark one: never black on a dark slide.
-    let (light, dark) = (caret("Plain"), caret("Prism"));
+    let (light, dark) = (caret("Plain"), caret("Nebula"));
     assert!(light.r < 0x60 && light.g < 0x60 && light.b < 0x60, "{light:?}");
     assert!(dark.r > 0xC0 && dark.g > 0xC0 && dark.b > 0xC0, "{dark:?}");
     // Text set to red gets a red caret.
@@ -7192,7 +7192,7 @@ fn action_button_fill_follows_the_theme() {
     };
     let before = fill(&mut s);
     assert!(before.as_str().is_some_and(|f| f.starts_with('#')), "{before}");
-    s.execute("design.theme", &json!({"name": "Petal"})).unwrap();
+    s.execute("design.theme", &json!({"name": "Archive"})).unwrap();
     let after = fill(&mut s);
     assert_ne!(before, after, "the button takes the new theme's accent1");
     let st = s.doc().unwrap();

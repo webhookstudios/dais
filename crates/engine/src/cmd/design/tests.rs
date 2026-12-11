@@ -308,9 +308,9 @@ fn background_picture_options_tile_transparency_and_copy() {
 #[test]
 fn background_all_applies_to_master_and_new_slides_inherit() {
     let mut s = Session::with_new();
-    s.execute("file.new", &json!({"theme": "Prism"})).unwrap();
+    s.execute("file.new", &json!({"theme": "Nebula"})).unwrap();
     let s0 = s.execute("slide.inspect", &json!({"index": 0})).unwrap();
-    assert_eq!(s0["background"], "#120F24");
+    assert_eq!(s0["background"], "#1A0B3A");
 
     let n = undo_len(&s);
     s.execute("design.background", &json!({"color": "#0D0D0D", "all": true})).unwrap();
@@ -340,13 +340,13 @@ fn background_all_applies_to_master_and_new_slides_inherit() {
     assert_eq!(s.doc().unwrap().doc.slides.len(), 1);
     s.execute("edit.undo", &json!({})).unwrap(); // undos design.background
     let s0_reverted = s.execute("slide.inspect", &json!({"index": 0})).unwrap();
-    assert_eq!(s0_reverted["background"], "#120F24");
+    assert_eq!(s0_reverted["background"], "#1A0B3A");
 }
 
 #[test]
 fn background_copy_from_slide_following_master_preserves_master_and_layout_backgrounds() {
     let mut s = Session::with_new();
-    s.execute("file.new", &json!({"theme": "Prism"})).unwrap();
+    s.execute("file.new", &json!({"theme": "Nebula"})).unwrap();
     s.execute("slide.new", &json!({"layout": "titleAndContent"})).unwrap();
 
     let custom_layout_bg = Background::Fill { fill: Fill::solid(dais_model::ColorRef::rgb(dais_color::Rgba::rgb(0x22, 0x22, 0x22))) };
@@ -389,7 +389,7 @@ fn background_copy_from_slide_following_master_preserves_master_and_layout_backg
 #[test]
 fn background_reset_all_preserves_master_and_layout_backgrounds() {
     let mut s = Session::with_new();
-    s.execute("file.new", &json!({"theme": "Prism"})).unwrap();
+    s.execute("file.new", &json!({"theme": "Nebula"})).unwrap();
     s.execute("slide.new", &json!({"layout": "titleAndContent"})).unwrap();
 
     let custom_layout_bg = Background::Fill { fill: Fill::solid(dais_model::ColorRef::rgb(dais_color::Rgba::rgb(0x33, 0x33, 0x33))) };
@@ -431,7 +431,7 @@ fn background_reset_all_preserves_master_and_layout_backgrounds() {
 #[test]
 fn background_all_only_touches_used_masters() {
     let mut s = Session::with_new();
-    s.execute("file.new", &json!({"theme": "Prism"})).unwrap();
+    s.execute("file.new", &json!({"theme": "Nebula"})).unwrap();
 
     // Add a second master to presentation
     let second_master_bg = Background::Fill { fill: Fill::solid(dais_model::ColorRef::rgb(dais_color::Rgba::rgb(0x55, 0x55, 0x55))) };
@@ -458,7 +458,7 @@ fn background_all_only_touches_used_masters() {
 #[test]
 fn background_all_clears_layout_overrides_even_if_slides_and_master_match() {
     let mut s = Session::with_new();
-    s.execute("file.new", &json!({"theme": "Prism"})).unwrap();
+    s.execute("file.new", &json!({"theme": "Nebula"})).unwrap();
 
     // Set all slides and master to #AA0000
     s.execute("design.background", &json!({"color": "#AA0000", "all": true})).unwrap();

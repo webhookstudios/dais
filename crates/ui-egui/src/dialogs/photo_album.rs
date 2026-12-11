@@ -85,8 +85,7 @@ fn album_choice(ui: &mut Ui, d: &mut Dialog, id: &str, name: &str, key: &str, de
     });
 }
 
-const ALBUM_THEMES: &[&str] =
-    &["Sedge", "Boardroom", "Ledger", "Archive", "Summit", "Chalkboard", "Easel", "Homeroom", "Crayon Box", "Prism", "Petal", "Nebula", "Violet"];
+const ALBUM_THEMES: &[&str] = &["Sedge", "Chalkboard", "Ledger", "Crayon Box", "Archive", "Easel", "Boardroom", "Summit", "Nebula", "Violet"];
 
 fn current_theme(app: &SlideApp) -> String {
     app.session.active().and_then(|d| d.doc.masters.first()).map(|m| m.theme.name.clone()).filter(|n| !n.is_empty()).unwrap_or_else(|| "Dais".into())

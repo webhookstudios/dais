@@ -64,32 +64,47 @@ pub(super) fn record(app: &mut SlideApp, ui: &mut Ui) {
     let can = app.can_record();
     let why = "Recording needs the desktop app";
     group(ui, |ui| {
-        let on = app.ui.record_camera;
-        let r = big_button(ui, Icon::Cameo, "Camera", can);
-        r.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, can, on, "Camera"));
-        if on && can {
-            ui.painter().rect_stroke(
-                r.rect.shrink(1.0),
-                egui::CornerRadius::same(4),
-                egui::Stroke::new(1.5, crate::theme::Tokens::get(ui.ctx()).accent),
-                egui::StrokeKind::Inside,
-            );
-        }
-        let r = r.on_hover_text(if !can {
-            why
-        } else if on {
-            "Camera on: your picture is recorded with each slide (click to turn it off)"
-        } else {
-            "Camera off: only your voice is recorded (click to turn it on)"
-        });
-        if r.clicked() {
-            app.ui.record_camera = !on;
-        }
-        rows(ui, |ui| {
-            ui.add_enabled_ui(can, |ui| {
-                ui.checkbox(&mut app.ui.record_microphone, "Microphone");
+        // Camera and Microphone: switches that stay lit while on.
+        for (icon, label, on_tip, off_tip, camera) in [
+            (
+                Icon::Cameo,
+                "Camera",
+                "Camera on: your picture is recorded with each slide (click to turn it off)",
+                "Camera off: no picture is recorded (click to turn it on)",
+                true,
+            ),
+            (
+                Icon::Audio,
+                "Microphone",
+                "Microphone on: your voice is recorded with each slide (click to turn it off)",
+                "Microphone off: no sound is recorded (click to turn it on)",
+                false,
+            ),
+        ] {
+            let on = if camera { app.ui.record_camera } else { app.ui.record_microphone };
+            let r = big_button(ui, icon, label, can);
+            r.widget_info(|| egui::WidgetInfo::selected(egui::Role::CheckBox, can, on, label));
+            if on && can {
+                let t = crate::theme::Tokens::get(ui.ctx());
+                ui.painter().rect_stroke(r.rect.shrink(1.0), egui::CornerRadius::same(4), egui::Stroke::new(1.5, t.accent), egui::StrokeKind::Inside);
+            }
+            let r = r.on_hover_text(if !can {
+                why
+            } else if on {
+                on_tip
+            } else {
+                off_tip
             });
-        });
+            if r.clicked() {
+                if camera {
+                    app.ui.record_camera = !on;
+                } else {
+                    app.ui.record_microphone = !on;
+                }
+            }
+        }
+    });
+    group(ui, |ui| {
         let both_off = !app.ui.record_camera && !app.ui.record_microphone;
         let r = big_button(ui, Icon::PlayFromStart, "From\nBeginning", can && !both_off);
         let r = r.on_hover_text(if can { "Record the slide show from the first slide" } else { why });

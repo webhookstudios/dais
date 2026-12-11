@@ -37,20 +37,28 @@ pub(super) fn design(app: &mut SlideApp, ui: &mut Ui) {
             ui.menu_button("More Designs", |ui| {
                 for row in (0..themes.len()).collect::<Vec<_>>().chunks(4) {
                     ui.horizontal(|ui| {
-                        if let Some(k) = widgets::gallery(
-                            ui,
-                            row.len(),
-                            vec2(108.0, 70.0),
-                            sel.and_then(|c| row.iter().position(|&i| i == c)),
-                            |p, r, k| {
-                                if let Some(th) = row.get(k).and_then(|&i| themes.get(i)) {
-                                    paint_theme_tile(p, r, th);
+                        for &i in row {
+                            ui.vertical(|ui| {
+                                ui.set_width(110.0);
+                                if widgets::gallery(
+                                    ui,
+                                    1,
+                                    vec2(108.0, 66.0),
+                                    (sel == Some(i)).then_some(0),
+                                    |p, r, _| {
+                                        if let Some(th) = themes.get(i) {
+                                            paint_theme_tile(p, r, th);
+                                        }
+                                    },
+                                    |_| names.get(i).cloned().unwrap_or_default(),
+                                )
+                                .is_some()
+                                {
+                                    picked = Some(i);
+                                    ui.close();
                                 }
-                            },
-                            |k| row.get(k).and_then(|&i| names.get(i)).cloned().unwrap_or_default(),
-                        ) {
-                            picked = row.get(k).copied();
-                            ui.close();
+                                ui.add(egui::Label::new(egui::RichText::new(names.get(i).cloned().unwrap_or_default()).small()).selectable(false));
+                            });
                         }
                     });
                 }

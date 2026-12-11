@@ -602,6 +602,21 @@ pub fn drop_button(ui: &mut Ui, label: &str, size: egui::Vec2, enabled: bool) ->
     r
 }
 
+/// A one-line tile label centred at `at`, shrunk (down to 7 pt) to fit `max_w` so a long name
+/// isn't cut off at the tile's edges.
+pub fn fit_label(p: &egui::Painter, at: egui::Pos2, text: &str, max_w: f32, size: f32, color: Color32) {
+    let mut sz = size;
+    loop {
+        let galley = p.layout_no_wrap(text.to_string(), theme::font(sz), color);
+        if galley.size().x <= max_w || sz <= 7.0 {
+            let pos = at - galley.size() / 2.0;
+            p.galley(pos, galley, color);
+            return;
+        }
+        sz -= 0.5;
+    }
+}
+
 #[cfg(test)]
 mod tests {
     #![allow(clippy::unwrap_used, clippy::expect_used)]

@@ -859,3 +859,41 @@ fn about_appearance_stays_on_the_page_at_minimum_width() {
     let r = h.query_all_by_role_and_label(Role::ComboBox, "Appearance").next().expect("Appearance selector").rect();
     assert!(r.right() <= 900.0, "Appearance selector ends at {}, inside the window", r.right());
 }
+
+/// Esc goes back from every page of the File tab, the New page (with its search box) too.
+#[test]
+fn esc_goes_back_from_the_new_page() {
+    let mut app = new_app();
+    app.sedge.shell = true;
+    let mut h = harness(app);
+    h.state_mut().run("app.backstage", json!({"page": "new"})).unwrap();
+    h.run_steps(3);
+    assert_eq!(page(&h), Some(Page::New));
+    h.key_press(Key::Escape);
+    h.run_steps(3);
+    assert!(!h.state().backstage_open(), "Esc goes back to the slide from New");
+}
+
+/// Every rail panel and the Sedge windows, in the Sedge shell: each control has an accessible
+/// name (the harness checks on every step).
+#[test]
+fn every_sedge_panel_names_its_controls() {
+    let mut app = new_app();
+    app.sedge.shell = true;
+    let mut h = harness(app);
+    for tab in crate::ribbon::TABS {
+        h.state_mut().ui.tab = tab.into();
+        h.run_steps(3);
+    }
+    for open in [
+        |a: &mut SlideApp| a.sedge.setup_open = true,
+        |a: &mut SlideApp| a.sedge.help.open = true,
+        |a: &mut SlideApp| a.sedge.online.open = true,
+        |a: &mut SlideApp| a.sedge.templates.add_open = true,
+    ] {
+        open(h.state_mut());
+        h.run_steps(3);
+    }
+    let s = &h.state().sedge;
+    assert!(s.setup_open && s.help.open && s.online.open, "the windows stayed open for the check");
+}

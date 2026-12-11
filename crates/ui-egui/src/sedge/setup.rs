@@ -102,14 +102,15 @@ pub fn window(app: &mut SlideApp, ctx: &egui::Context) {
                 let first = themes.first().map(|th| th.name.clone()).unwrap_or_default();
                 let shown = if current.is_empty() { first.clone() } else { current.clone() };
                 ui.horizontal(|ui| {
-                    ui.label("Design");
-                    craft_ui::ComboBox::from_id_salt("sedge.setup.theme").selected_text(&shown).width(200.0).show_ui(ui, |ui| {
+                    let label = ui.label("Design");
+                    let r = craft_ui::ComboBox::from_id_salt("sedge.setup.theme").selected_text(&shown).width(200.0).show_ui(ui, |ui| {
                         for th in &themes {
                             if ui.selectable_label(shown == th.name, &th.name).clicked() {
                                 let _ = app.run("file.defaults", json!({"theme": th.name}));
                             }
                         }
                     });
+                    let _ = r.response.labelled_by(label.id);
                 });
                 ui.horizontal(|ui| {
                     ui.label("Slide shape");
@@ -120,7 +121,7 @@ pub fn window(app: &mut SlideApp, ctx: &egui::Context) {
                     }
                 });
                 ui.horizontal(|ui| {
-                    ui.label("Font");
+                    let label = ui.label("Font");
                     let current = app.session.prefs.default_font.clone();
                     let own = "The design's own";
                     let shown = if current.is_empty() { own.to_string() } else { current.clone() };
@@ -136,7 +137,7 @@ pub fn window(app: &mut SlideApp, ctx: &egui::Context) {
                             }
                         }
                     });
-                    r.response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::ComboBox, true, format!("Font {shown}")));
+                    let _ = r.response.labelled_by(label.id);
                 });
                 heading(ui, &t, "You");
                 ui.horizontal(|ui| {

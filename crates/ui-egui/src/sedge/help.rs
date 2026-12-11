@@ -129,7 +129,23 @@ const TOPICS: &[Topic] = &[
                 "With two displays, the presenter view shows your notes, the next slide and a timer.",
                 "During the show: arrows move, G shows all slides, B blacks the screen, Esc ends.",
             ]),
-            Tip("Slide Show on the rail sets up custom shows, rehearses timings and records narration."),
+            Tip("Slide Show on the rail sets up custom shows and rehearses timings."),
+        ],
+    },
+    Topic {
+        group: "Presenting",
+        title: "Record yourself presenting",
+        body: &[
+            Text(
+                "Record plays the slide show while your camera and microphone record you. Each slide gets its own clip, which plays by itself when the slide shows and moves on when it ends.",
+            ),
+            Steps(&[
+                "Open Record on the rail. Camera and Microphone are on; click either to turn it off.",
+                "Click From Beginning or From Current Slide. Your camera shows in the lower right while you present.",
+                "Move through the slides as usual and press Esc when you're done.",
+                "The clips go onto their slides; Undo takes the whole recording back off.",
+            ]),
+            Tip("Recording a slide again replaces its clip. Move or resize a clip like any video."),
         ],
     },
     Topic {

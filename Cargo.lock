@@ -1500,7 +1500,7 @@ checksum = "f27ae1dd37df86211c42e150270f82743308803d90a6f6e6651cd730d5e1732f"
 
 [[package]]
 name = "dais"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "arboard",
  "chrono",
@@ -1524,7 +1524,7 @@ dependencies = [
 
 [[package]]
 name = "dais-anim"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "dais-geom",
  "dais-model",
@@ -1533,7 +1533,7 @@ dependencies = [
 
 [[package]]
 name = "dais-cli"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "dais-engine",
  "dais-mcp",
@@ -1543,14 +1543,14 @@ dependencies = [
 
 [[package]]
 name = "dais-color"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "craft-drawingml",
 ]
 
 [[package]]
 name = "dais-engine"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "chrono",
  "craft-mime",
@@ -1582,7 +1582,7 @@ dependencies = [
 
 [[package]]
 name = "dais-fonts"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "epaint_default_fonts",
  "harfrust 0.13.3",
@@ -1594,7 +1594,7 @@ dependencies = [
 
 [[package]]
 name = "dais-format"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "craft-deckcraft-format",
  "craft-rtf",
@@ -1605,7 +1605,7 @@ dependencies = [
 
 [[package]]
 name = "dais-geom"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "craft-drawingml",
  "kurbo 0.13.1",
@@ -1614,7 +1614,7 @@ dependencies = [
 
 [[package]]
 name = "dais-mcp"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "craft-mcp-server",
  "dais-engine",
@@ -1625,7 +1625,7 @@ dependencies = [
 
 [[package]]
 name = "dais-media"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "craft-audio",
  "craft-media",
@@ -1638,7 +1638,7 @@ dependencies = [
 
 [[package]]
 name = "dais-model"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "craft-drawingml",
  "dais-color",
@@ -1651,7 +1651,7 @@ dependencies = [
 
 [[package]]
 name = "dais-pdf"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "craft-pdf",
  "dais-fonts",
@@ -1669,7 +1669,7 @@ dependencies = [
 
 [[package]]
 name = "dais-ppt"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "dais-color",
  "dais-engine",
@@ -1684,7 +1684,7 @@ dependencies = [
 
 [[package]]
 name = "dais-pptx"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "craft-cfb",
  "craft-drawingml",
@@ -1704,7 +1704,7 @@ dependencies = [
 
 [[package]]
 name = "dais-render"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "craft-metafile",
  "dais-anim",
@@ -1723,7 +1723,7 @@ dependencies = [
 
 [[package]]
 name = "dais-text"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "chrono",
  "dais-color",
@@ -1737,7 +1737,7 @@ dependencies = [
 
 [[package]]
 name = "dais-ui-egui"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "craft-ui",
  "craft-update",
@@ -1766,7 +1766,7 @@ dependencies = [
 
 [[package]]
 name = "dais-web"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "craft-web-api",
  "craft-web-host",
@@ -7954,7 +7954,7 @@ checksum = "9440ea3e5aeabb0ac63af70daf835274065238cdd0cec83418f417eae38bacee"
 
 [[package]]
 name = "xtask"
-version = "1.0.0"
+version = "1.0.1"
 dependencies = [
  "serde_json",
 ]

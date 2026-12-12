@@ -191,29 +191,7 @@ pub fn ui(app: &mut SlideApp, ui: &mut Ui) {
         ctx.request_repaint_after(std::time::Duration::from_millis(200));
     }
     app.recording_frame(&mut show, &ctx);
-    if show.recording
-        && out.keep
-        && let Some(t) = app.sedge.recording.preview.as_ref()
-    {
-        paint_camera(&ctx, f.full, t);
-    }
     finish(app, show, &f, out.keep);
-}
-
-/// The camera's live picture in the lower right while a show is recorded, where its clip will sit
-/// on the slide.
-fn paint_camera(ctx: &egui::Context, full: Rect, tex: &egui::TextureHandle) {
-    let w = full.width() * 0.25;
-    let h = w * 9.0 / 16.0;
-    let m = full.width() * 0.02;
-    let r = Rect::from_min_size(pos2(full.max.x - w - m, full.max.y - h - m), vec2(w, h));
-    let painter = ctx.layer_painter(egui::LayerId::new(egui::Order::Foreground, egui::Id::unique("dais-camera-preview")));
-    // Fill the box, cropping the camera's picture to 16:9.
-    let [tw, th] = tex.size().map(|v| v.max(1) as f32);
-    let (cw, ch) = if tw / th > 16.0 / 9.0 { (th * 16.0 / 9.0 / tw, 1.0) } else { (1.0, tw * 9.0 / 16.0 / th) };
-    let uv = Rect::from_center_size(pos2(0.5, 0.5), vec2(cw, ch));
-    painter.rect_filled(r.expand(2.0), CornerRadius::same(8), Color32::from_black_alpha(140));
-    painter.add(egui::epaint::RectShape::filled(r, CornerRadius::same(6), Color32::WHITE).with_texture(tex.id(), uv));
 }
 
 /// Longest side of an All slides thumbnail sent to the web presenter window (#1866).

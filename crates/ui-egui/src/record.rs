@@ -31,11 +31,6 @@ pub trait Recorder {
     fn stop(&mut self, slide: usize);
     /// Clips finished since the last call, by slide.
     fn poll(&mut self) -> Vec<(usize, Result<Clip, String>)>;
-    /// The newest camera picture since the last call, for the preview over the show.
-    fn preview(&mut self) -> Option<egui::ColorImage>;
-    /// Repaint `ctx` whenever a new camera picture arrives, so the preview moves at the camera's
-    /// pace rather than a timer's. Called on every frame of a recorded show.
-    fn wake_with(&mut self, _ctx: &egui::Context) {}
 }
 
 /// The app's side of a recording.
@@ -48,8 +43,6 @@ pub struct Recording {
     errors: Vec<String>,
     /// The show is over: once nothing is `waiting`, the clips go onto the slides.
     ended: bool,
-    /// The camera preview shown over the show.
-    pub(crate) preview: Option<egui::TextureHandle>,
 }
 
 impl SlideApp {
@@ -88,29 +81,21 @@ impl SlideApp {
         Ok(())
     }
 
-    /// During a recorded show: close the clips of the slides the show left, and keep the
-    /// camera preview current.
+    /// During a recorded show: close the clips of the slides the show left. The camera isn't
+    /// shown while recording (only the "Recording" label is); its picture goes into the clips.
     pub(crate) fn recording_frame(&mut self, show: &mut crate::show::Show, ctx: &egui::Context) {
         if !show.recording {
             return;
         }
         let Some(rec) = self.services.recorder.as_mut() else { return };
-        rec.wake_with(ctx);
         while show.recorded < show.timings.len() {
             let slide = show.timings[show.recorded].0;
             rec.cut(slide);
             self.sedge.recording.waiting.insert(slide);
             show.recorded += 1;
         }
-        if let Some(img) = rec.preview() {
-            match &mut self.sedge.recording.preview {
-                Some(t) => t.set(img, egui::TextureOptions::LINEAR),
-                None => self.sedge.recording.preview = Some(ctx.load_texture("dais-camera-preview", img, egui::TextureOptions::LINEAR)),
-            }
-        }
-        // The camera wakes the window for each new picture ([`Recorder::wake_with`]); this is
-        // only the fallback for the timer.
-        ctx.request_repaint_after(std::time::Duration::from_millis(100));
+        // Keep closing clips on time while the show sits still.
+        ctx.request_repaint_after(std::time::Duration::from_millis(250));
     }
 
     /// The recorded show ended on slide `slide`.
@@ -120,7 +105,6 @@ impl SlideApp {
             self.sedge.recording.waiting.insert(slide);
         }
         self.sedge.recording.ended = true;
-        self.sedge.recording.preview = None;
         self.set_status("Saving the recording…");
     }
 }
@@ -224,9 +208,6 @@ mod tests {
                     (slide, Ok(Clip { bytes, duration_ms }))
                 })
                 .collect()
-        }
-        fn preview(&mut self) -> Option<egui::ColorImage> {
-            Some(egui::ColorImage::new([4, 3], vec![egui::Color32::GRAY; 12]))
         }
     }
 

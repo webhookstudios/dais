@@ -141,7 +141,7 @@ const TOPICS: &[Topic] = &[
             ),
             Steps(&[
                 "Open Record on the rail. Camera and Microphone are on; click either to turn it off.",
-                "Click From Beginning or From Current Slide. Your camera shows in the lower right while you present.",
+                "Click From Beginning or From Current Slide. The Recording label shows in the corner while you present.",
                 "Move through the slides as usual and press Esc when you're done.",
                 "The clips go onto their slides; Undo takes the whole recording back off.",
             ]),

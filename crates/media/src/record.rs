@@ -135,6 +135,12 @@ impl ClipWriter {
         let (cw, ch) = (v.spec.width as usize, v.spec.height as usize);
         rgb_to_i420((rgb, w, h), (cw, ch), (&mut v.y, &mut v.u, &mut v.v));
         let frame = h264::YuvFrame { y: &v.y, u: &v.u, v: &v.v, y_stride: cw, uv_stride: cw / 2 };
+        // The clip's sound starts at 0, but a camera can take seconds to send its first picture:
+        // hold that picture from 0 so the picture lines up with the sound.
+        if v.last_ms.is_none() && ms > 0 {
+            let packets = v.enc.encode(&frame, 0).map_err(|e| e.to_string())?;
+            v.packets.extend(packets.into_iter().map(|p| (p.data, p.pts, p.keyframe)));
+        }
         let packets = v.enc.encode(&frame, ms).map_err(|e| e.to_string())?;
         v.packets.extend(packets.into_iter().map(|p| (p.data, p.pts, p.keyframe)));
         v.last_ms = Some(ms);
@@ -297,6 +303,18 @@ mod tests {
         assert!(info.video.is_none() && info.audio.is_some());
         let pcm = crate::audio::decode(&bytes).unwrap();
         assert!(pcm.samples.iter().any(|s| s.abs() > 0.1), "the tone decodes back");
+    }
+
+    #[test]
+    fn a_camera_that_wakes_late_still_starts_its_picture_with_the_sound() {
+        let mut w = ClipWriter::new(Some(VideoSpec { width: 64, height: 36, fps: 10 }), None).unwrap();
+        let rgb = vec![200u8; 64 * 36 * 3];
+        for ms in [2500, 2600, 2700] {
+            w.push_rgb(&rgb, 64, 36, ms).unwrap();
+        }
+        let v = w.video.as_ref().unwrap();
+        assert_eq!(v.packets.first().map(|p| p.1), Some(0), "the first picture is held from the start");
+        assert_eq!(v.packets.len(), 4);
     }
 
     #[test]

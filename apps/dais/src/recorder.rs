@@ -6,9 +6,9 @@
 //! so closing a clip at a slide change only writes the file. A picture the writer can't keep up
 //! with is dropped (the previous one lasts longer); sound is never dropped.
 
+use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
-use std::sync::{Arc, Mutex, PoisonError};
 use std::thread::JoinHandle;
 use std::time::{Duration, Instant};
 
@@ -43,15 +43,12 @@ pub struct DeviceRecorder {
     live: Option<Live>,
     finished_tx: Sender<Finished>,
     finished_rx: Receiver<Finished>,
-    preview: Arc<Mutex<Option<egui::ColorImage>>>,
-    /// The window to wake when a camera picture arrives.
-    wake: Arc<Mutex<Option<egui::Context>>>,
 }
 
 impl Default for DeviceRecorder {
     fn default() -> Self {
         let (finished_tx, finished_rx) = channel();
-        DeviceRecorder { live: None, finished_tx, finished_rx, preview: Arc::default(), wake: Arc::default() }
+        DeviceRecorder { live: None, finished_tx, finished_rx }
     }
 }
 
@@ -70,11 +67,7 @@ impl Recorder for DeviceRecorder {
             (None, None)
         };
         let stop_camera = Arc::new(AtomicBool::new(false));
-        let camera_thread = if camera {
-            Some(open_camera(to_writer.clone(), queued.clone(), stop_camera.clone(), (self.preview.clone(), self.wake.clone()))?)
-        } else {
-            None
-        };
+        let camera_thread = if camera { Some(open_camera(to_writer.clone(), queued.clone(), stop_camera.clone())?) } else { None };
         let video = camera.then_some(VIDEO);
         let finished = self.finished_tx.clone();
         let writer = std::thread::Builder::new()
@@ -98,23 +91,10 @@ impl Recorder for DeviceRecorder {
         if let Some(l) = self.live.take() {
             finish(l, Some(slide));
         }
-        *self.preview.lock().unwrap_or_else(PoisonError::into_inner) = None;
-        *self.wake.lock().unwrap_or_else(PoisonError::into_inner) = None;
     }
 
     fn poll(&mut self) -> Vec<(usize, Result<Clip, String>)> {
         self.finished_rx.try_iter().collect()
-    }
-
-    fn preview(&mut self) -> Option<egui::ColorImage> {
-        self.preview.lock().unwrap_or_else(PoisonError::into_inner).take()
-    }
-
-    fn wake_with(&mut self, ctx: &egui::Context) {
-        let mut w = self.wake.lock().unwrap_or_else(PoisonError::into_inner);
-        if w.is_none() {
-            *w = Some(ctx.clone());
-        }
     }
 }
 
@@ -206,15 +186,7 @@ fn open_microphone(to_writer: Sender<Msg>) -> Result<(cpal::Stream, AudioSpec), 
 }
 
 /// Open the first camera and start its thread. Errors (no camera, access refused) come back here.
-/// Where the camera thread leaves its newest picture, and the window it wakes for it.
-type PreviewSlot = (Arc<Mutex<Option<egui::ColorImage>>>, Arc<Mutex<Option<egui::Context>>>);
-
-fn open_camera(
-    to_writer: Sender<Msg>,
-    queued: Arc<AtomicUsize>,
-    stop: Arc<AtomicBool>,
-    (preview, wake): PreviewSlot,
-) -> Result<JoinHandle<()>, String> {
+fn open_camera(to_writer: Sender<Msg>, queued: Arc<AtomicUsize>, stop: Arc<AtomicBool>) -> Result<JoinHandle<()>, String> {
     let (ready_tx, ready_rx) = channel::<Result<(), String>>();
     let handle = std::thread::Builder::new()
         .name("dais-record-camera".into())
@@ -235,13 +207,14 @@ fn open_camera(
                     continue;
                 };
                 let at = Instant::now();
+                // A camera waking up can hand over pictures that are still empty, or only partly
+                // filled: zero bytes, which decode to a flat green. Leave those out.
+                if has_empty_patch(frame.buffer()) {
+                    continue;
+                }
                 let Ok(img) = frame.decode_image::<nokhwa::pixel_format::RgbFormat>() else { continue };
                 let (w, h) = (img.width() as usize, img.height() as usize);
                 let rgb = img.into_raw();
-                *preview.lock().unwrap_or_else(PoisonError::into_inner) = Some(egui::ColorImage::from_rgb([w, h], &rgb));
-                if let Some(ctx) = wake.lock().unwrap_or_else(PoisonError::into_inner).as_ref() {
-                    ctx.request_repaint();
-                }
                 if queued.load(Ordering::Relaxed) < MAX_QUEUED_FRAMES {
                     queued.fetch_add(1, Ordering::Relaxed);
                     if to_writer.send(Msg::Frame { rgb, w, h, at }).is_err() {
@@ -290,4 +263,31 @@ fn camera() -> Result<nokhwa::Camera, String> {
         }
     }
     Err(format!("the camera can't be used ({last})"))
+}
+
+/// Whether a raw camera picture has a stretch of zero bytes (an empty or half-written buffer):
+/// it is cut into 16 bands and each is sampled.
+fn has_empty_patch(raw: &[u8]) -> bool {
+    if raw.len() < 64 {
+        return true;
+    }
+    raw.chunks(raw.len().div_ceil(16)).any(|band| band.iter().step_by(7).all(|b| *b == 0))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::has_empty_patch;
+
+    #[test]
+    fn empty_and_half_filled_pictures_are_left_out() {
+        let full: Vec<u8> = (0..640 * 360 * 2).map(|i| (i % 200 + 16) as u8).collect();
+        assert!(!has_empty_patch(&full), "a real picture is kept");
+        assert!(has_empty_patch(&vec![0; 640 * 360 * 2]), "an empty one isn't");
+        let mut half = full.clone();
+        half[640 * 360..].fill(0);
+        assert!(has_empty_patch(&half), "nor one written only halfway");
+        // Dark rows in a real picture still have nonzero bytes (YUYV chroma sits near 128).
+        let dark: Vec<u8> = (0..640 * 360 * 2).map(|i| if i % 2 == 0 { 0 } else { 128 }).collect();
+        assert!(!has_empty_patch(&dark), "a black picture is still a picture");
+    }
 }

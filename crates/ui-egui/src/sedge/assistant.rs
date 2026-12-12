@@ -45,7 +45,7 @@ const CLAUDE_MODELS: [(&str, &str); 4] = [
     ("claude-fable-5-2", "Claude Fable 5.2"),
 ];
 
-const PRESETS: [Preset; 4] = [
+const PRESETS: [Preset; 5] = [
     Preset {
         id: "openai",
         name: "ChatGPT",
@@ -74,6 +74,8 @@ const PRESETS: [Preset; 4] = [
         models: &[("kimi-k3", "Kimi K3"), ("kimi-k2.7-code", "Kimi K2.7 Code")],
     },
     Preset { id: "other", name: "Other", address: "", model: "", key_file: "assistant-key-other", company: "", models: &[] },
+    // A model on this computer, run by Ollama (see `super::local_models`).
+    Preset { id: "local", name: "Local model", address: LOCAL_ADDRESS, model: "", key_file: "assistant-key-local", company: "", models: &[] },
 ];
 
 fn preset(id: &str) -> Option<&'static Preset> {
@@ -117,12 +119,18 @@ impl Service {
         match self {
             Self::Claude => "Claude".to_owned(),
             Self::Other { provider: "other", .. } => "the AI service".to_owned(),
+            Self::Other { provider: "local", .. } => "the model on this computer".to_owned(),
             Self::Other { provider, .. } => preset(provider).map_or("", |p| p.name).to_owned(),
         }
     }
 
     fn custom(&self) -> bool {
         matches!(self, Self::Other { provider: "other", .. })
+    }
+
+    /// The Local model choice: a model on this computer, picked from Ollama's own list.
+    fn local_model(&self) -> bool {
+        matches!(self, Self::Other { provider: "local", .. })
     }
 
     /// The service runs on this computer: nothing leaves it, and it costs nothing.
@@ -152,6 +160,21 @@ How to work:
 - Every applied proposal is one undo step. After the user rejects changes, ask what they would like instead; do not propose the same changes again.
 - For accessibility, call check_accessibility, explain the findings in plain words, and when asked to fix them, propose the fixes. You cannot see pictures: write alt text from the slide's own words (its title, captions, notes) and say when you are guessing.
 - Keep replies short and friendly. Use plain text without Markdown headings.";
+
+/// What a model on this computer is told as well: it has far less room than a hosted one, and small models tend to
+/// answer in the chat instead of changing the deck.
+const LOCAL_NOTE: &str = "You run on the user's own computer with limited room for each reply.
+
+Most important: when the user asks you to write, add, make, create, fix or change anything, do it IN THE DECK with propose_changes. Never write the new slides or text in your reply instead. Your reply only says in one sentence what you proposed.
+
+Add a slide with slide.new {\"title\": ..., \"body\": ...}; change a shape's text with text.set {\"id\": shape id, \"text\": ...} after slide.go {\"index\": n}. Example of one change that adds two slides: steps [{\"command\": \"slide.new\", \"params\": {\"title\": \"Our goals\", \"body\": \"Grow the club\\nMeet every week\"}}, {\"command\": \"slide.new\", \"params\": {\"title\": \"Next steps\", \"body\": \"Pick a date\"}}].
+
+Call tools through the tool interface; never write a tool call out as text. Keep replies short, read the deck once, and work in small parts: propose one part at a time with a few steps, and after it is applied carry straight on with the next part without asking. When the whole request is done, sum up what you did in one or two sentences.";
+
+/// Text for the local models module. Dais's interface is in English only.
+pub(crate) fn local_tr(s: &'static str) -> String {
+    s.to_owned()
+}
 
 /// One entry in the conversation the pane shows.
 #[derive(Clone)]
@@ -434,7 +457,8 @@ fn send(st: &mut State) {
                 .flatten()
                 .map(|t| json!({"type": "function", "function": {"name": t["name"], "description": t["description"], "parameters": t["input_schema"]}}))
                 .collect();
-            let mut messages = vec![json!({"role": "system", "content": SYSTEM})];
+            let system = if service.local_model() { format!("{SYSTEM}\n\n{LOCAL_NOTE}") } else { SYSTEM.to_owned() };
+            let mut messages = vec![json!({"role": "system", "content": system})];
             messages.extend(st.messages.iter().cloned());
             json!({"model": model, "messages": messages, "tools": functions})
         }
@@ -470,6 +494,10 @@ fn agent(service: &Service, timeout: Duration) -> ureq::Agent {
 
 #[cfg(not(target_arch = "wasm32"))]
 fn request(service: &Service, api_key: Option<&str>, body: &Value) -> Result<Value, String> {
+    // A model on this computer goes through Ollama's own chat, which takes the room to use.
+    if service.local_model() {
+        return super::local_models::chat(body);
+    }
     let agent = agent(service, Duration::from_secs(600));
     let name = service.name();
     let sent = match service {
@@ -652,7 +680,14 @@ pub(crate) fn tick(app: &mut SlideApp, ctx: &egui::Context) {
     }
     match turn.stop {
         Stop::Refusal => st.log.push(Entry::Note("The model declined this request.".to_owned())),
-        Stop::TooLong => st.log.push(Entry::Note("The answer was too long and was cut off.".to_owned())),
+        Stop::TooLong => {
+            let note = if st.service.local_model() {
+                "The answer was too long for this model and was cut off. Ask for less at a time, or choose a bigger model."
+            } else {
+                "The answer was too long and was cut off."
+            };
+            st.log.push(Entry::Note(note.to_owned()));
+        }
         Stop::Pause => send(&mut st),
         Stop::Done => {}
         Stop::Tools => dispatch_turn_tools(app, &mut st, turn.calls),
@@ -829,7 +864,13 @@ fn muted(ui: &mut Ui, t: &Tokens, text: &str, size: f32) {
 pub fn pane(app: &mut SlideApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
     let service = Service::of(app);
-    muted(ui, &t, &service_byline(app, &service), 11.5);
+    let ink = local_ink(&t);
+    if service.local_model() && !app.ui.assistant_model.trim().is_empty() {
+        let name = super::local_models::display_name(&app.ui.assistant_model);
+        super::local_models::marked_label(ui, ink, &format!("Using {name} on this computer"), 11.5, t.text_dim);
+    } else {
+        muted(ui, &t, &service_byline(app, &service), 11.5);
+    }
     ui.add_space(6.0);
     let footer = 52.0;
     let body_h = (ui.available_height() - footer).max(140.0);
@@ -842,6 +883,12 @@ pub fn pane(app: &mut SlideApp, ui: &mut Ui) {
     );
     ui.add_space(4.0);
     spending_bar(app, ui, &t);
+    super::local_models::show(ui.ctx(), ink, &mut app.ui.assistant_model);
+}
+
+/// The theme's colours for the local models list and window.
+fn local_ink(t: &Tokens) -> super::local_models::Ink {
+    super::local_models::Ink { text: t.text, muted: t.text_dim, accent: t.accent, on_accent: t.accent_text, soft: t.selected, hover: t.hover }
 }
 
 fn service_byline(app: &SlideApp, service: &Service) -> String {
@@ -899,6 +946,7 @@ fn body(app: &mut SlideApp, ui: &mut Ui, t: &Tokens) {
         ui.add_space(6.0);
         ui.horizontal(|ui| {
             ui.add(egui::Spinner::new().size(14.0).color(t.accent));
+            ui.add_space(6.0);
             muted(ui, t, "Working…", 12.0);
         });
     }
@@ -972,6 +1020,7 @@ fn draw_log(ui: &mut Ui, t: &Tokens, log: &[Entry]) -> Option<bool> {
                                     if action_button(ui, t, "Apply", true).clicked() {
                                         decision = Some(true);
                                     }
+                                    ui.add_space(8.0);
                                     if action_button(ui, t, "Reject", false).clicked() {
                                         decision = Some(false);
                                     }
@@ -996,15 +1045,18 @@ fn draw_composer(ui: &mut Ui, t: &Tokens, st: &mut State, busy: bool) -> Option<
             .corner_radius(CornerRadius::same(8))
             .inner_margin(Margin::symmetric(8, 6))
             .show(ui, |ui| {
-                ui.add(
-                    egui::TextEdit::multiline(&mut st.draft)
-                        .id(egui::Id::unique("sedge.assistant.prompt"))
-                        .hint_text("Ask the Assistant…")
-                        .desired_rows(2)
-                        .desired_width(ui.available_width())
-                        .frame(egui::Frame::NONE),
-                )
-                .on_hover_text("Ask the Assistant");
+                // Grows with the text to about 12 lines, then scrolls.
+                egui::ScrollArea::vertical().id_salt("sedge.assistant.promptScroll").max_height(230.0).show(ui, |ui| {
+                    ui.add(
+                        egui::TextEdit::multiline(&mut st.draft)
+                            .id(egui::Id::unique("sedge.assistant.prompt"))
+                            .hint_text("Ask the Assistant…")
+                            .desired_rows(3)
+                            .desired_width(ui.available_width())
+                            .frame(egui::Frame::NONE),
+                    )
+                    .on_hover_text("Ask the Assistant");
+                });
             });
     });
     if st.approval.is_some() {
@@ -1060,6 +1112,13 @@ fn settings(app: &mut SlideApp, ui: &mut Ui, t: &Tokens, st: &mut State) {
 
     let service = Service::of(app);
     ui.add_space(6.0);
+    if service.local_model() {
+        // No address, key or price: the models on this computer, and a way to download more.
+        super::local_models::picker(ui, local_ink(t), &mut app.ui.assistant_model);
+        ui.add_space(8.0);
+        privacy(ui, t, &service);
+        return;
+    }
     if service.custom() {
         muted(ui, t, "Any service, or a server on this computer, that offers a chat-completions API.", 11.5);
         let label = ui.label(RichText::new("Address").font(theme::font(12.0)).color(t.text_dim));

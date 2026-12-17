@@ -5,6 +5,7 @@
 pub mod appearance;
 pub mod assistant;
 mod assistant_tools;
+pub mod cards;
 pub mod chart_data;
 pub mod header;
 pub mod help;

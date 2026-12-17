@@ -9,7 +9,7 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 
-use egui::{Color32, CornerRadius, Rect, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
+use egui::{Color32, CornerRadius, Rect, Stroke, Ui, pos2, vec2};
 use serde_json::{Value, json};
 
 use crate::SlideApp;
@@ -158,36 +158,31 @@ fn start_render(_ctx: &egui::Context, _path: PathBuf) -> Preview {
     Preview::Failed
 }
 
-/// One template tile: its slides (flipping while hovered) over its name. Clicked → true.
+/// One template card: its slides (flipping while hovered) over its name. Clicked → true.
 fn tile(app: &mut SlideApp, ui: &mut Ui, e: &Entry, thumb_w: f32) -> bool {
     let t = Tokens::get(ui.ctx());
-    let thumb_h = thumb_w * 9.0 / 16.0;
-    let (rect, resp) = ui.allocate_exact_size(vec2(thumb_w + 16.0, thumb_h + 44.0), Sense::click());
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, format!("{} (your template)", e.name)));
+    let (resp, thumb) = super::cards::allocate(ui, thumb_w, &format!("{} (your template)", e.name));
     let now = ui.input(|i| i.time);
-    let hovered = resp.hovered() || resp.has_focus();
+    let hovered = super::cards::lit(&resp);
     let since = if hovered { Some(*app.sedge.templates.hover_since.entry(e.path.clone()).or_insert(now)) } else { None };
     if !hovered {
         app.sedge.templates.hover_since.remove(&e.path);
     }
-    let thumb = Rect::from_min_size(rect.min + vec2(8.0, 10.0), vec2(thumb_w, thumb_h));
     let p = ui.painter().clone();
-    if hovered {
-        p.rect_filled(rect, CornerRadius::same(8), t.hover);
-    }
+    super::cards::under(&p, thumb, hovered, &t);
     let tex = app.sedge.templates.textures(ui.ctx(), e).map(<[egui::TextureHandle]>::to_vec);
     match tex {
         Some(tex) => {
             let n = tex.len();
             let shown = since.map_or(0, |s| (((now - s) / FLIP_SECS) as usize) % n);
+            p.rect_filled(thumb, CornerRadius::same(super::cards::RADIUS), t.chrome);
             let size = tex[shown].size_vec2();
             let fit = (thumb.width() / size.x).min(thumb.height() / size.y);
             let r = Rect::from_center_size(thumb.center(), size * fit);
             p.image(tex[shown].id(), r, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), Color32::WHITE);
-            p.rect_stroke(r, CornerRadius::same(2), Stroke::new(1.0, t.border), StrokeKind::Inside);
             if n > 1 && hovered {
                 // Where the flip is: one dot per slide.
-                let y = thumb.bottom() - 8.0;
+                let y = thumb.bottom() - 10.0;
                 let x0 = thumb.center().x - (n as f32 - 1.0) * 5.0;
                 for i in 0..n {
                     let c = if i == shown { t.accent } else { Color32::from_black_alpha(90) };
@@ -197,41 +192,55 @@ fn tile(app: &mut SlideApp, ui: &mut Ui, e: &Entry, thumb_w: f32) -> bool {
             }
         }
         None => {
-            p.rect_filled(thumb, CornerRadius::same(2), t.card);
-            p.rect_stroke(thumb, CornerRadius::same(2), Stroke::new(1.0, t.border), StrokeKind::Inside);
+            p.rect_filled(thumb, CornerRadius::same(super::cards::RADIUS), t.chrome);
             p.text(thumb.center(), egui::Align2::CENTER_CENTER, "Preview loading…", theme::font(11.0), t.text_dim);
         }
     }
-    if hovered {
-        p.rect_stroke(thumb, CornerRadius::same(2), Stroke::new(2.0, t.accent), StrokeKind::Outside);
-    }
-    let galley = p.layout(e.name.clone(), theme::font(12.0), t.text, rect.width() - 8.0);
-    p.galley(pos2(rect.center().x - galley.size().x / 2.0, thumb.bottom() + 8.0), galley, t.text);
+    super::cards::over(&p, thumb, hovered, t.card, &e.name, "Your template", &t);
     resp.on_hover_text(format!("New presentation from {}", e.name)).clicked()
 }
 
-/// The "Add a template" tile: a dashed slide with a plus. Clicked → true.
+/// The "Add a template" card: a dashed, rounded slide with a plus. Clicked → true.
 pub fn add_tile(ui: &mut Ui, thumb_w: f32) -> bool {
     let t = Tokens::get(ui.ctx());
-    let thumb_h = thumb_w * 9.0 / 16.0;
-    let (rect, resp) = ui.allocate_exact_size(vec2(thumb_w + 16.0, thumb_h + 44.0), Sense::click());
-    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Add a template"));
+    let (resp, thumb) = super::cards::allocate(ui, thumb_w, "Add a template");
+    let lit = super::cards::lit(&resp);
     let p = ui.painter();
-    if resp.hovered() || resp.has_focus() {
-        p.rect_filled(rect, CornerRadius::same(8), t.hover);
-    }
-    let thumb = Rect::from_min_size(rect.min + vec2(8.0, 10.0), vec2(thumb_w, thumb_h));
-    let ink = if resp.hovered() { t.accent } else { t.text_dim };
-    let pts = [thumb.left_top(), thumb.right_top(), thumb.right_bottom(), thumb.left_bottom(), thumb.left_top()];
-    for w in pts.windows(2) {
-        p.extend(egui::Shape::dashed_line(&[w[0], w[1]], Stroke::new(1.2, ink), 6.0, 4.0));
-    }
+    p.rect_filled(thumb, CornerRadius::same(super::cards::RADIUS), if lit { crate::backstage::accent_tint(&t) } else { t.chrome });
+    let ink = if lit { t.accent } else { t.text_dim };
+    // A dashed outline that follows the rounded corners.
+    let path = rounded_outline(thumb.shrink(1.0), f32::from(super::cards::RADIUS));
+    p.extend(egui::Shape::dashed_line(&path, Stroke::new(1.3, ink), 6.0, 4.0));
     let c = thumb.center();
-    p.line_segment([c - vec2(10.0, 0.0), c + vec2(10.0, 0.0)], Stroke::new(2.0, ink));
-    p.line_segment([c - vec2(0.0, 10.0), c + vec2(0.0, 10.0)], Stroke::new(2.0, ink));
-    let galley = p.layout("Add a template".to_string(), theme::font(12.0), t.text, rect.width() - 8.0);
-    p.galley(pos2(rect.center().x - galley.size().x / 2.0, thumb.bottom() + 8.0), galley, t.text);
+    p.circle_filled(c, 18.0, if lit { t.accent } else { t.hover });
+    let plus = if lit { t.accent_text } else { t.text };
+    p.line_segment([c - vec2(7.0, 0.0), c + vec2(7.0, 0.0)], Stroke::new(2.0, plus));
+    p.line_segment([c - vec2(0.0, 7.0), c + vec2(0.0, 7.0)], Stroke::new(2.0, plus));
+    let galley = p.layout("Add a template".to_string(), theme::medium(13.0), t.text, thumb.width());
+    p.galley(pos2(thumb.left() + 2.0, thumb.bottom() + 10.0), galley, t.text);
+    p.text(pos2(thumb.left() + 2.0, thumb.bottom() + 30.0), egui::Align2::LEFT_TOP, "Your own files", theme::font(11.5), t.text_dim);
     resp.on_hover_text("Add your own templates to the templates folder").clicked()
+}
+
+/// The points round a rounded rectangle, closed, for a dashed outline.
+fn rounded_outline(r: Rect, radius: f32) -> Vec<egui::Pos2> {
+    let mut pts = Vec::new();
+    let corners = [
+        (pos2(r.right() - radius, r.top() + radius), -90.0_f32),
+        (pos2(r.right() - radius, r.bottom() - radius), 0.0),
+        (pos2(r.left() + radius, r.bottom() - radius), 90.0),
+        (pos2(r.left() + radius, r.top() + radius), 180.0),
+    ];
+    for (c, start) in corners {
+        for k in 0..=6 {
+            let a = (start + 15.0 * k as f32).to_radians();
+            pts.push(c + vec2(a.cos(), a.sin()) * radius);
+        }
+    }
+    if let Some(first) = pts.first().copied() {
+        pts.push(first);
+    }
+    pts
 }
 
 /// Your templates as tiles (with an Add a template tile first). `query` filters by name.
@@ -242,7 +251,7 @@ pub fn gallery(app: &mut SlideApp, ui: &mut Ui, query: &str, thumb_w: f32) {
     let q = query.trim().to_lowercase();
     let entries: Vec<Entry> = app.sedge.templates.entries.iter().filter(|e| q.is_empty() || e.name.to_lowercase().contains(&q)).cloned().collect();
     ui.horizontal_wrapped(|ui| {
-        ui.spacing_mut().item_spacing = vec2(10.0, 10.0);
+        ui.spacing_mut().item_spacing = vec2(super::cards::GAP, 18.0);
         if q.is_empty() && add_tile(ui, thumb_w) {
             app.sedge.templates.add_open = true;
         }

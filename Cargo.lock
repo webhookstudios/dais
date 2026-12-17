@@ -1896,6 +1896,7 @@ dependencies = [
 name = "dais-ui-egui"
 version = "1.2.1"
 dependencies = [
+ "chrono",
  "craft-ui",
  "craft-update",
  "dais-anim",

@@ -8,8 +8,9 @@
 //! [`SlideApp::print_pdf`], [`SlideApp::save_as_dialog`]); the state here is UI-only and never
 //! saved. Recent presentations are listed by path: nothing on disk is read until one is picked.
 //!
-//! Laid out after PowerPoint for Windows (observed black-box): a 160-point side menu darker than
-//! the page, 40-point entries with an outline icon, the current page in the accent colour.
+//! Laid out like the other Sedge apps (Fireside, Fleece): a side bar with the app's name in the
+//! display face, a New presentation button and a search box over rounded page entries (the current
+//! one tinted with the accent), and pages of rounded cards under a display-face heading.
 
 use egui::{Align2, Color32, CornerRadius, Key, Rect, RichText, Sense, Stroke, StrokeKind, Ui, pos2, vec2};
 use serde_json::{Value, json};
@@ -30,10 +31,12 @@ use print::{export, print};
 pub use print::{print_page_size, print_params, print_slides};
 
 /// Width of the side menu.
-pub const NAV_W: f32 = 160.0;
+pub const NAV_W: f32 = 236.0;
 /// Height of a side-menu entry (the back arrow's row is a little taller).
-const ITEM_H: f32 = 40.0;
-const BACK_H: f32 = 46.0;
+const ITEM_H: f32 = 38.0;
+const BACK_H: f32 = 40.0;
+/// Space between the side bar's edge and its rows.
+const NAV_PAD: f32 = 12.0;
 /// The widest a page's content grows.
 const CONTENT_W: f32 = 1180.0;
 
@@ -237,8 +240,7 @@ struct Outcome {
     page: Option<Page>,
 }
 
-/// Colours of the side menu and the page, from the theme: the menu sits a step darker than the
-/// page, as in PowerPoint.
+/// Colours of the side bar and the page, from the theme: the bar sits a step darker than the page.
 fn colours(t: &Tokens) -> (Color32, Color32) {
     (t.chrome, t.card)
 }
@@ -331,30 +333,50 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
     let (top, bottom) = entries(has_doc);
     egui::Panel::left("backstage_nav").exact_size(NAV_W).resizable(false).frame(egui::Frame::NONE.fill(nav_bg)).show(ui, |ui| {
         ui.spacing_mut().item_spacing.y = 0.0;
+        // A hairline between the bar and the page.
+        let edge = ui.max_rect();
+        ui.painter().line_segment([edge.right_top(), edge.right_bottom()], Stroke::new(1.0, t.separator));
+        ui.add_space(10.0);
         if has_doc {
             let (r, resp) = ui.allocate_exact_size(vec2(NAV_W, BACK_H), Sense::click());
             resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "Back"));
-            let hovered = resp.hovered();
-            if hovered {
-                ui.painter().rect_filled(Rect::from_center_size(pos2(r.left() + 26.0, r.center().y), vec2(34.0, 34.0)), 17.0, t.hover);
+            let row = r.shrink2(vec2(NAV_PAD, 3.0));
+            if resp.hovered() {
+                ui.painter().rect_filled(row, CornerRadius::same(10), t.hover);
             }
             icons::paint(
                 ui.painter(),
-                Rect::from_center_size(pos2(r.left() + 26.0, r.center().y), vec2(22.0, 22.0)),
+                Rect::from_center_size(pos2(row.left() + 18.0, row.center().y), vec2(18.0, 18.0)),
                 Icon::BackCircle,
-                t.text,
+                t.text_dim,
                 false,
             );
-            if resp.on_hover_text("Back (Esc)").clicked() {
+            ui.painter().text(pos2(row.left() + 38.0, row.center().y), Align2::LEFT_CENTER, "Back", theme::font(13.0), t.text_dim);
+            if resp.on_hover_text("Back to the presentation (Esc)").clicked() {
                 out.close = true;
             }
+        }
+        brand(ui, &t);
+        if new_button(ui, &t).clicked() {
+            commit_props(app, &bs);
+            let _ = app.run("file.new", json!({}));
+        }
+        ui.add_space(8.0);
+        if matches!(bs.page, Page::Home | Page::New | Page::Open) {
+            let hint = match bs.page {
+                Page::New => "Search designs and templates",
+                Page::Open => "Search recent files",
+                _ => "Search files and designs",
+            };
+            side_search(ui, &mut bs.query, hint, &t);
+            ui.add_space(10.0);
         } else {
-            ui.add_space(BACK_H);
+            ui.add_space(6.0);
         }
         let mut index = 0;
         for (k, nav) in top.iter().enumerate() {
             if k == 3 {
-                separator(ui, &t);
+                section_label(ui, "This presentation", &t);
             }
             if nav_item(ui, *nav, &bs, index, &t).clicked() {
                 bs.focus = None;
@@ -368,7 +390,7 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
         }
         let first_bottom = index;
         ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
-            ui.add_space(8.0);
+            ui.add_space(10.0);
             // Bottom-up: draw the last entry first.
             for (k, nav) in bottom.iter().enumerate().rev() {
                 if nav_item(ui, *nav, &bs, first_bottom + k, &t).clicked() {
@@ -380,11 +402,10 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
                     }
                 }
             }
-            separator(ui, &t);
         });
     });
     egui::CentralPanel::default().frame(egui::Frame::NONE.fill(page_bg)).show(ui, |ui| {
-        // Fields, boxes and buttons sit on the page's own colour: outline them, as PowerPoint does.
+        // Fields, boxes and buttons sit on the page's own colour: outline them.
         ui.visuals_mut().text_edit_bg_color = Some(t.field_bg);
         let w = &mut ui.visuals_mut().widgets;
         w.inactive.bg_fill = t.field_bg;
@@ -393,13 +414,13 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
         w.hovered.bg_stroke = Stroke::new(1.0, t.accent);
         w.active.bg_stroke = Stroke::new(1.0, t.accent);
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            egui::Frame::NONE.inner_margin(egui::Margin { left: 48, right: 36, top: 22, bottom: 32 }).show(ui, |ui| {
+            egui::Frame::NONE.inner_margin(egui::Margin { left: 48, right: 40, top: 34, bottom: 40 }).show(ui, |ui| {
                 // set_max_width can also widen: in a window narrower than CONTENT_W it would push the
                 // page past the right margin and clip the tiles (#1421).
                 ui.set_max_width(ui.available_width().min(CONTENT_W));
                 if bs.page != Page::Home {
-                    ui.label(RichText::new(bs.page.label()).font(theme::bold(22.0)).color(t.text));
-                    ui.add_space(16.0);
+                    ui.label(RichText::new(page_title(bs.page)).font(theme::display(30.0)).color(t.text));
+                    ui.add_space(18.0);
                 }
                 // Errors raised on a backstage page (a missing recent file, a failed open) would
                 // otherwise vanish: the status bar only draws once the backstage is closed (#172).
@@ -435,32 +456,103 @@ pub fn show(app: &mut SlideApp, ui: &mut Ui) {
 
 // ---------------------------------------------------------------- side menu
 
-/// Draw one clickable Backstage navigation row and return its interaction response.
+/// Draw one clickable side-bar row and return its interaction response: a rounded pill, tinted
+/// with the accent for the current page.
 fn nav_item(ui: &mut Ui, nav: Nav, bs: &Backstage, index: usize, t: &Tokens) -> egui::Response {
     let (rect, resp) = ui.allocate_exact_size(vec2(NAV_W, ITEM_H), Sense::click());
     let selected = nav == Nav::Page(bs.page);
     let label = nav.label();
     resp.widget_info(|| egui::WidgetInfo::selected(egui::Role::Button, true, selected, label));
     let p = ui.painter();
-    let row = rect.shrink2(vec2(6.0, 1.0));
-    if resp.hovered() {
-        p.rect_filled(row, CornerRadius::same(2), t.hover);
+    let row = rect.shrink2(vec2(NAV_PAD, 2.0));
+    if selected {
+        p.rect_filled(row, CornerRadius::same(10), accent_tint(t));
+    } else if resp.hovered() {
+        p.rect_filled(row, CornerRadius::same(10), t.hover);
     }
-    if bs.focus == Some(index) || selected {
-        // The current page (and the keyboard focus) is outlined, as in PowerPoint.
-        let ink = if bs.focus == Some(index) { t.text } else { t.border };
-        p.rect_stroke(row, CornerRadius::same(2), Stroke::new(1.0, ink), StrokeKind::Inside);
+    if bs.focus == Some(index) {
+        p.rect_stroke(row, CornerRadius::same(10), Stroke::new(1.5, t.accent), StrokeKind::Inside);
     }
     let ink = if selected { t.accent } else { t.text };
-    icons::paint(p, Rect::from_center_size(pos2(rect.left() + 26.0, rect.center().y), vec2(16.0, 16.0)), nav.icon(), ink, false);
-    p.text(pos2(rect.left() + 44.0, rect.center().y), Align2::LEFT_CENTER, label, theme::font(13.0), ink);
+    icons::paint(p, Rect::from_center_size(pos2(row.left() + 20.0, row.center().y), vec2(17.0, 17.0)), nav.icon(), ink, false);
+    let font = if selected { theme::medium(13.5) } else { theme::font(13.5) };
+    p.text(pos2(row.left() + 42.0, row.center().y), Align2::LEFT_CENTER, label, font, t.text);
     resp
 }
 
-fn separator(ui: &mut Ui, t: &Tokens) {
-    let (rect, _) = ui.allocate_exact_size(vec2(NAV_W, 13.0), Sense::hover());
-    let y = rect.center().y;
-    ui.painter().line_segment([pos2(rect.left() + 20.0, y), pos2(rect.right() - 14.0, y)], Stroke::new(1.0, t.separator));
+/// The accent at a low strength: the current page's pill and other quiet highlights.
+pub(super) fn accent_tint(t: &Tokens) -> Color32 {
+    let a = t.accent;
+    let k = if t.dark { 0.24 } else { 0.14 };
+    let mix = |c: u8, base: u8| (f32::from(base) + (f32::from(c) - f32::from(base)) * k).round() as u8;
+    let base = t.chrome;
+    Color32::from_rgb(mix(a.r(), base.r()), mix(a.g(), base.g()), mix(a.b(), base.b()))
+}
+
+/// The app's mark and name at the top of the side bar.
+fn brand(ui: &mut Ui, t: &Tokens) {
+    let (r, _) = ui.allocate_exact_size(vec2(NAV_W, 52.0), Sense::hover());
+    let logo = Rect::from_center_size(pos2(r.left() + NAV_PAD + 18.0, r.center().y), vec2(30.0, 30.0));
+    crate::dialogs::paint_logo(ui.painter(), logo);
+    ui.painter().text(pos2(logo.right() + 10.0, r.center().y + 1.0), Align2::LEFT_CENTER, "Dais", theme::display(22.0), t.text);
+}
+
+/// The side bar's New presentation button: the accent, full width.
+fn new_button(ui: &mut Ui, t: &Tokens) -> egui::Response {
+    let (rect, resp) = ui.allocate_exact_size(vec2(NAV_W, 42.0), Sense::click());
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, "New presentation"));
+    let b = rect.shrink2(vec2(NAV_PAD, 1.0));
+    let fill = if resp.is_pointer_button_down_on() {
+        t.accent.gamma_multiply(0.85)
+    } else if resp.hovered() {
+        t.accent.gamma_multiply(0.92)
+    } else {
+        t.accent
+    };
+    let p = ui.painter();
+    p.rect_filled(b, CornerRadius::same(10), fill);
+    icons::paint(p, Rect::from_center_size(pos2(b.left() + 20.0, b.center().y), vec2(15.0, 15.0)), Icon::Plus, t.accent_text, false);
+    p.text(pos2(b.left() + 38.0, b.center().y), Align2::LEFT_CENTER, "New presentation", theme::medium(13.5), t.accent_text);
+    resp.on_hover_text("A blank presentation (Ctrl+N)")
+}
+
+/// The side bar's search box: a rounded field with a magnifier.
+fn side_search(ui: &mut Ui, query: &mut String, hint: &str, t: &Tokens) {
+    let (rect, _) = ui.allocate_exact_size(vec2(NAV_W, 36.0), Sense::hover());
+    let field = rect.shrink2(vec2(NAV_PAD, 1.0));
+    ui.painter().rect_filled(field, CornerRadius::same(10), t.hover);
+    icons::paint(
+        ui.painter(),
+        Rect::from_center_size(pos2(field.left() + 18.0, field.center().y), vec2(15.0, 15.0)),
+        Icon::Search,
+        t.text_dim,
+        false,
+    );
+    let edit = Rect::from_min_max(pos2(field.left() + 34.0, field.top() + 2.0), pos2(field.right() - 8.0, field.bottom() - 2.0));
+    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(edit).layout(egui::Layout::left_to_right(egui::Align::Center)));
+    child.add(
+        egui::TextEdit::singleline(query)
+            .hint_text(RichText::new(hint).color(t.text_dim))
+            .frame(egui::Frame::NONE)
+            .font(theme::font(13.0))
+            .desired_width(edit.width()),
+    );
+}
+
+/// A small dim caption over a group of side-bar rows.
+fn section_label(ui: &mut Ui, text: &str, t: &Tokens) {
+    let (rect, _) = ui.allocate_exact_size(vec2(NAV_W, 34.0), Sense::hover());
+    ui.painter().text(pos2(rect.left() + NAV_PAD + 10.0, rect.bottom() - 8.0), Align2::LEFT_BOTTOM, text, theme::medium(11.5), t.text_dim);
+}
+
+/// A page's heading: the side bar's short names read as titles here.
+fn page_title(page: Page) -> &'static str {
+    match page {
+        Page::New => "Start something new",
+        Page::Open => "Open a presentation",
+        Page::About => "About Dais",
+        p => p.label(),
+    }
 }
 
 // ---------------------------------------------------------------- shared pieces
@@ -482,11 +574,6 @@ fn arrow_link(ui: &mut Ui, text: &str) -> bool {
     ui.add(egui::Label::new(RichText::new(format!("{text}  →")).font(theme::font(12.5)).color(t.accent)).sense(Sense::click()))
         .on_hover_cursor(egui::CursorIcon::PointingHand)
         .clicked()
-}
-
-/// A search box; true when its text changed.
-fn search(ui: &mut Ui, query: &mut String, hint: &str, width: f32) -> bool {
-    ui.add(egui::TextEdit::singleline(query).hint_text(hint).desired_width(width)).changed()
 }
 
 /// Draw a labelled icon button and return whether it was clicked while enabled.

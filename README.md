@@ -17,6 +17,7 @@
 
 <p align="center">
   <a href="#the-sedge-interface">Interface</a> ·
+  <a href="#what-dais-adds">What Dais adds</a> ·
   <a href="#designs-and-templates">Designs and templates</a> ·
   <a href="#what-works-today">Capabilities</a> ·
   <a href="#quick-start">Quick start</a> ·
@@ -43,6 +44,22 @@ Dais uses **Sedge**, the shared look of the Webhook Studios apps:
 <p align="center">
   <img src="docs/images/start.png" width="860" alt="The Dais start screen: New presentation, Open, Add a template, the designs, your templates and starter decks">
 </p>
+
+## What Dais adds
+
+Dais started from DeckCraft's presentation engine (its slides, file formats and commands) and is its own app on top. What you see and touch is new:
+
+- **A new interface.** The Sedge header, icon rail and toolbar card replace the ribbon.
+- **Ten designs of our own**, with their own background art, title and section slides.
+- **Your templates folder.** Every deck saved in `Dais Templates` shows on the start screen, and flips through its slides as you point at it.
+- **Record.** Record yourself presenting, camera and voice, one clip per slide.
+- **Online video.** Paste a link: video files are downloaded into the deck, and YouTube and Vimeo videos play during the slide show.
+- **Charts from your numbers.** Edit a chart's data in a grid, or fill it from cells of a spreadsheet file.
+- **Picture-first menus.** Chart types, diagram layouts, decorative text and picture corrections are chosen from thumbnails.
+- **Assistant.** Write notes, add slides or check accessibility, with your own key or a model on your own computer. Every change waits for Apply and undoes in one step.
+- **Setup and Help.** A short welcome on first run, and searchable guides on the rail.
+- **Shared themes.** Twelve themes, light and dark; pick one in Dais and every Webhook Studios app that follows it changes too.
+- **Its own icons, app icon and installers** for Windows, Mac and Linux.
 
 ## Designs and templates
 

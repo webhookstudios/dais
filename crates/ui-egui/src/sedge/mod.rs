@@ -13,7 +13,10 @@ pub mod local_models;
 pub mod online_video;
 pub mod rail;
 pub mod setup;
+/// The shared theme (copied from sedge-design/rust/shared.rs).
+pub(crate) mod shared;
 pub mod templates;
+pub mod theme_follow;
 pub mod theme_preview;
 
 /// Sedge UI state (never saved; preferences live in [`crate::UiState`]).

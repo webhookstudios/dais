@@ -59,6 +59,7 @@ impl SlideApp {
             status: None,
             opening: None,
             toast: None,
+            theme_follow: Default::default(),
             fonts_noted: Default::default(),
             perf: Perf { frame_ms: 0.0, render_ms: 0.0, fps: 0.0 },
             synthetic: vec![],
@@ -221,6 +222,7 @@ impl SlideApp {
             return;
         }
         self.tick_hidden_show(ctx, web_time::Instant::now());
+        self.shared_theme_step(ctx);
         // `raw_input_hook` runs before `App::logic`. In a full pass egui has already built
         // `PointerState` and `keys_down` from every injected event, so retracting the events after
         // this pass would not stop the derived click or key from reaching the UI. Defer instead:

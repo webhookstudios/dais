@@ -165,6 +165,18 @@ impl SlideApp {
                 self.restyle = true;
                 return Ok(json!({"palette": self.ui.palette}));
             }
+            "view.followShared" => {
+                if let Some(on) = p.get("on").and_then(Value::as_bool) {
+                    self.set_follow_shared(on);
+                }
+                return match self.follow_state() {
+                    Some((on, following, _)) => Ok(json!({"on": on, "following": following})),
+                    None => Err("the shared theme starts with the saved settings; this run has none".into()),
+                };
+            }
+            "view.openGrove" => {
+                return if crate::sedge::shared::open_grove() { Ok(json!({"opened": true})) } else { Err("Grove isn't installed".into()) };
+            }
             "view.grayscale" => self.ui.grayscale = self.flag(p, self.ui.grayscale),
             "view.newWindow" => return doc_window::command(self, p),
             "show.start" => {

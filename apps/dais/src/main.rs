@@ -106,6 +106,8 @@ fn load_prefs(app: &mut SlideApp) {
     }
     let Some(dir) = config_dir() else { return };
     let (ui, prefs) = dais_ui_egui::settings::load(&dir);
+    // The theme shared by the Sedge apps; a saved ui.json means an update, not a new install.
+    app.start_shared_theme(ui.is_some());
     if let Some(ui) = ui {
         app.ui = ui;
     }

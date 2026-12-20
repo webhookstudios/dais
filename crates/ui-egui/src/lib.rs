@@ -134,6 +134,8 @@ pub const UI_COMMANDS: &[(&str, &str, Option<&str>, &str)] = &[
     ("view.collapseRibbon", "Collapse the Ribbon", Some("Cmd+F1"), "{}"),
     ("view.dark", "Dark Mode", None, "{on?: bool}"),
     ("view.palette", "Interface Theme", None, "{palette: sedge|birch|blossom|driftwood|dusk|ember|lantern|meadow|midnight|moss|sky|slate}"),
+    ("view.followShared", "Apply to All Apps", None, "{on?: bool} → {on, following}; follow the theme shared by the Sedge apps"),
+    ("view.openGrove", "Manage Themes in Grove", None, "{}: open Grove's Appearance page"),
     ("view.grayscale", "Grayscale", None, "{on?: bool}"),
     ("view.newWindow", "New Window", None, "{on?: bool, slide?: index, delta?: int}"),
     ("show.start", "Slide Show", Some("F5"), "{from?: index, custom?: name}"),
@@ -282,6 +284,8 @@ pub struct SlideApp {
     pub opening: Option<opening::Opening>,
     /// A brief notice over the bottom of the window (missing fonts on opening a file).
     pub toast: Option<toast::Toast>,
+    /// The shared theme across the Sedge apps (`sedge::theme_follow`).
+    pub theme_follow: sedge::theme_follow::ThemeFollow,
     /// Documents (by uid) whose missing fonts have been mentioned.
     fonts_noted: std::collections::HashSet<u64>,
     pub perf: Perf,

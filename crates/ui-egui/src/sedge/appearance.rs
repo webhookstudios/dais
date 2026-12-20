@@ -60,6 +60,29 @@ pub fn menu(app: &mut SlideApp, ui: &mut egui::Ui) {
         let _ = app.run("view.palette", json!({"palette": id}));
         ui.close();
     }
+    follow_rows(app, ui);
+}
+
+/// "Apply to all apps" (`view.followShared`) with how many apps follow the shared look, and a way
+/// to Grove's Appearance page when Grove is installed. Nothing before the follower has started.
+fn follow_rows(app: &mut SlideApp, ui: &mut egui::Ui) {
+    let Some((on, following, grove)) = app.follow_state() else { return };
+    let t = Tokens::get(ui.ctx());
+    ui.separator();
+    let mut value = on;
+    if ui.checkbox(&mut value, "Apply to all apps").changed() {
+        let _ = app.run("view.followShared", json!({"on": value}));
+    }
+    let note = match (on, following) {
+        (false, _) => "Dais keeps its own look".to_string(),
+        (true, 0 | 1) => "Only Dais so far".to_string(),
+        (true, n) => format!("{n} apps follow it"),
+    };
+    ui.label(egui::RichText::new(note).font(theme::font(11.5)).color(t.text_dim));
+    if grove && ui.link("Manage in Grove…").clicked() {
+        let _ = app.run("view.openGrove", json!({}));
+        ui.close();
+    }
 }
 
 /// A round swatch button in the current accent that opens [`menu`].
